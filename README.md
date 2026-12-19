@@ -37,7 +37,7 @@ sudo pacman -S gnome-keyring   # or use KWallet on KDE
 sudo pacman -S tor clamav      # optional: private tabs, download virus scans
 ```
 
-**Linux support is new.** It has not yet been run on a real Arch desktop; please report what breaks.
+**Linux support is new.** Every change is built and started automatically on Arch in a virtual screen, but it has not been used on a real Arch desktop yet. Please report what breaks.
 
 | | Windows | Arch Linux |
 |---|---|---|
