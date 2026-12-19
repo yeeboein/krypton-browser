@@ -17,7 +17,7 @@ build() {
   mkdir -p "$srcdir/build"
   cd "$srcdir/build"
   [ -f package.json ] || echo '{"name":"krypton-build","version":"1.0.0","private":true}' > package.json
-  npm install --cache "$srcdir/npm-cache" --save-dev 'github:castlabs/electron-releases#v45.5.0+wvcus' @electron/asar @electron/fuses electron-chrome-extensions
+  npm install --allow-git=root --cache "$srcdir/npm-cache" --save-dev 'github:castlabs/electron-releases#v45.5.0+wvcus' @electron/asar @electron/fuses electron-chrome-extensions
   node node_modules/electron/install.js
   node "$startdir/pack.mjs" "$srcdir/build" "$srcdir/krypton"
 }
