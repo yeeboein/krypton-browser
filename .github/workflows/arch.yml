@@ -27,6 +27,6 @@ jobs:
             echo -n ci | gnome-keyring-daemon --unlock >/dev/null
             xvfb-run -a krypton-browser --no-sandbox --enable-logging=stderr --remote-debugging-port=9333 > /tmp/krypton.log 2>&1 & pid=$!
             for i in $(seq 60); do curl -fs http://127.0.0.1:9333/json/list | grep -q "snw://app/" && ok=1 && break; sleep 2; done
-            kill $pid 2>/dev/null || echo "Krypton had already exited"
-            [ "$ok" = 1 ] || { echo "---- last output ----"; grep -v -E "dbus/(bus|object_proxy)" /tmp/krypton.log | tail -60; }
+            if kill $pid 2>/dev/null; then echo "Krypton was still running"; else wait $pid; echo "Krypton had already exited with status $?"; fi
+            [ "$ok" = 1 ] || { echo "---- last output ----"; wc -l /tmp/krypton.log; tail -80 /tmp/krypton.log; curl -s http://127.0.0.1:9333/json/list; }
             [ "$ok" = 1 ] && echo "Krypton started and opened its home page"'
