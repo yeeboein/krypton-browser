@@ -30,3 +30,14 @@ jobs:
             if kill $pid 2>/dev/null; then echo "Krypton was still running"; else wait $pid; echo "Krypton had already exited with status $?"; fi
             [ "$ok" = 1 ] || { echo "---- last output ----"; wc -l /tmp/krypton.log; tail -80 /tmp/krypton.log; curl -s http://127.0.0.1:9333/json/list; }
             [ "$ok" = 1 ] && echo "Krypton started and opened its home page"'
+      - name: Explain a failed start
+        if: failure()
+        run: |
+          pacman -S --noconfirm --needed strace xorg-xauth >/dev/null
+          echo "--- missing libraries:"; ldd /opt/krypton/krypton | grep 'not found' || echo none
+          ls -la /opt/krypton | head -30
+          echo "--- virtual screen alone:"; sudo -u builder xvfb-run -a true; echo "status $?" 
+          echo "--- version:"; sudo -u builder /opt/krypton/krypton --no-sandbox --version; echo "status $?"
+          echo "--- start with logging:"
+          sudo -u builder env ELECTRON_ENABLE_LOGGING=1 dbus-run-session -- sh -c 'echo -n ci | gnome-keyring-daemon --unlock >/dev/null; xvfb-run -a -e /dev/stdout timeout 40 strace -f -qq -e trace=execve,exit_group -e signal=none /opt/krypton/krypton --no-sandbox --enable-logging=stderr 2>&1 | grep -v -E "dbus/(bus|object_proxy)" | tail -60'
+          true
