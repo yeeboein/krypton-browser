@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: file:;">
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<div id="strip">
+  <div id="tabs"></div>
+  <button id="newtab" class="nd" title="New tab (Ctrl+T)"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></button>
+  <div id="drag"></div>
+  <div id="winbtns">
+    <button data-win="min" class="nd"><svg viewBox="0 0 16 16"><path d="M3 8h10"/></svg></button>
+    <button data-win="max" class="nd" id="maxbtn"><svg viewBox="0 0 16 16"><rect x="3.5" y="3.5" width="9" height="9"/></svg></button>
+    <button data-win="close" class="nd close"><svg viewBox="0 0 16 16"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
+  </div>
+</div>
+
+<div id="bar">
+  <button id="back" class="tb" title="Back"><svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5"/></svg></button>
+  <button id="fwd" class="tb" title="Forward"><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button>
+  <button id="reload" class="tb" title="Reload"><svg id="rl" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2.5v3h-3"/></svg></button>
+
+  <button id="engine" title="Search engine"><span id="engBadge">D</span><span id="engName">DuckDuckGo</span><svg viewBox="0 0 16 16" class="chev"><path d="M4 6l4 4 4-4"/></svg></button>
+
+  <div id="omni">
+    <span id="sec" class="internal"><svg viewBox="0 0 16 16"><path d="M4.5 7V5.5a3.5 3.5 0 0 1 7 0V7M3.5 7h9v6.5h-9z"/></svg></span>
+    <input id="addr" type="text" spellcheck="false" autocomplete="off" placeholder="Search or enter address">
+    <button id="key" class="in" title="Saved logins"><svg viewBox="0 0 16 16"><circle cx="5.5" cy="8" r="2.5"/><path d="M8 8h6M12 8v2.5M14 8v1.5"/></svg></button>
+    <button id="star" class="in" title="Bookmark"><svg viewBox="0 0 16 16"><path d="M8 2l1.8 3.8 4.2.5-3.1 2.9.8 4.1L8 11.2 4.3 13.3l.8-4.1L2 6.3l4.2-.5z"/></svg></button>
+  </div>
+
+  <span id="extStatus"></span>
+  <div id="exts"></div>
+  <button id="dls" class="tb" title="Downloads" hidden><svg viewBox="0 0 16 16"><path d="M8 2v8M4.5 7L8 10.5 11.5 7M3 13.5h10"/></svg></button>
+  <button id="shield" class="tb" title="Privacy"><svg viewBox="0 0 16 16"><path d="M8 1.8l5 1.9v4c0 3-2 5-5 6.5-3-1.5-5-3.5-5-6.5v-4z"/></svg><b id="cnt"></b></button>
+  <span id="mode" hidden title="Films and shows play here. Nothing is kept after you close it.">Streaming Mode Tab</span>
+  <button id="tor" title=""><i></i><span>Tor</span></button>
+  <button id="menu" class="tb" title="Menu"><svg viewBox="0 0 16 16"><circle cx="8" cy="3.5" r="1.1"/><circle cx="8" cy="8" r="1.1"/><circle cx="8" cy="12.5" r="1.1"/></svg></button>
+</div>
+
+<div id="bms"></div>
+
+<div id="savebar"><span id="saveTxt"></span><span class="sp"></span>
+  <button id="saveYes" class="pri">Save</button><button id="saveNever">Never</button><button id="saveNo">Not now</button></div>
+
+<div id="find"><input id="findq" type="text" placeholder="Find in page" spellcheck="false">
+  <button id="fprev">Prev</button><button id="fnext">Next</button><button id="fclose">Close</button></div>
+
+<script src="ui.js"></script>
+</body>
+</html>

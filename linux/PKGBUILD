@@ -1,0 +1,32 @@
+# Build and install from a checkout of this repository:   cd linux && makepkg -si
+pkgname=krypton-browser
+pkgver=1.16.0
+pkgrel=1
+pkgdesc='Private, encrypted, independent Chromium-based browser with Tor private tabs'
+arch=('x86_64')
+license=('MIT')
+depends=('gtk3' 'nss' 'alsa-lib' 'libsecret' 'libxss' 'libcups' 'mesa' 'xdg-utils' 'hicolor-icon-theme')
+makedepends=('nodejs' 'npm' 'git' 'unzip')
+optdepends=('gnome-keyring: keyring for the encrypted vault (this or KWallet is required)'
+            'kwallet: keyring for the encrypted vault on KDE'
+            'tor: private tabs and private mode'
+            'clamav: virus scan of downloads')
+options=('!strip' '!debug')
+
+build() {
+  mkdir -p "$srcdir/build"
+  cd "$srcdir/build"
+  [ -f package.json ] || echo '{"name":"krypton-build","version":"1.0.0","private":true}' > package.json
+  npm install --cache "$srcdir/npm-cache" --save-dev 'github:castlabs/electron-releases#v45.5.0+wvcus' @electron/asar @electron/fuses electron-chrome-extensions
+  node node_modules/electron/install.js
+  node "$startdir/pack.mjs" "$srcdir/build" "$srcdir/krypton"
+}
+
+package() {
+  install -d "$pkgdir/opt" "$pkgdir/usr/bin"
+  cp -a "$srcdir/krypton" "$pkgdir/opt/krypton"
+  chmod 4755 "$pkgdir/opt/krypton/chrome-sandbox"      # keeps the page sandbox on
+  ln -s /opt/krypton/krypton "$pkgdir/usr/bin/krypton-browser"
+  install -Dm644 "$startdir/krypton-browser.desktop" "$pkgdir/usr/share/applications/krypton-browser.desktop"
+  install -Dm644 "$startdir/../chromium/assets/logo.png" "$pkgdir/usr/share/pixmaps/krypton-browser.png"
+}

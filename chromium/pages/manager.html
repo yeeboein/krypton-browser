@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Krypton Security and Download Manager</title>
+<style>
+:root{--c1:#1e5fd8;--c2:#12a8a0;--ink:#111827;--mut:#6b7280;--bg:#fff;--soft:#eef0f3;--card:#f7f8fa;--good:#0f9b6e;--bad:#d9484d}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;padding:34px 20px;font:14px "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:680px;margin:0 auto}
+header{display:flex;align-items:center;gap:14px}
+header img{width:44px;height:44px;border-radius:12px}
+h1{font-size:21px;font-weight:600;flex:1}
+.lead{color:var(--mut);margin:12px 0 6px;font-size:13px;line-height:1.5}
+.item{margin-top:14px;padding:16px 18px;border-radius:14px;background:var(--card)}
+.name{font-weight:600;font-size:15px;word-break:break-all}
+.sub{color:var(--mut);font-size:12.5px;margin-top:3px;word-break:break-all}
+.bar{height:7px;border-radius:4px;background:var(--soft);margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--c1),var(--c2))}
+.check{margin-top:12px;padding-top:12px;border-top:1px solid var(--soft);font-size:13px}
+.verdict{font-weight:700;font-size:14px}
+.pass .verdict{color:var(--good)}.fail .verdict{color:var(--bad)}
+.why{display:flex;gap:8px;margin-top:5px;line-height:1.4}
+.why b{flex:none;width:14px;text-align:center;color:var(--mut)}
+.why.yes b{color:var(--good)}.why.no b{color:var(--bad)}
+.sum{margin-top:9px;color:var(--mut);font-size:11.5px;word-break:break-all;user-select:text}
+.acts{display:flex;gap:8px;margin-top:12px}
+button{padding:7px 15px;border:0;border-radius:9px;font:inherit;font-weight:600;background:var(--soft);color:var(--ink);cursor:pointer}
+.empty{margin-top:40px;text-align:center;color:var(--mut)}
+@media (prefers-color-scheme: dark){:root{--ink:#e8eaee;--mut:#a1a8b5;--bg:#14171c;--soft:#2a2f39;--card:#1c2027;color-scheme:dark}}
+</style></head>
+<body><main>
+<header><img src="logo.png" alt=""><h1>Krypton Security and Download Manager</h1><button id="clear">Clear finished</button></header>
+<p class="lead">Every finished download is checked on this PC. Passing does not prove a file is safe. This list is forgotten when you close Krypton; your files stay where you saved them.</p>
+<div id="list"></div>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const size = (n) => { const u = ['KB', 'MB', 'GB']; let v = n / 1024, i = 0; while (v >= 1024 && i < 2) { v /= 1024; i++; } return (v < 10 ? v.toFixed(1) : Math.round(v)) + ' ' + u[i]; };
+const status = (d) => d.state === 'completed' ? 'Finished · ' + size(d.got) : d.state === 'cancelled' ? 'Cancelled' : d.state === 'interrupted' ? 'Failed' : d.paused ? 'Waiting for your OK' : size(d.got) + (d.total ? ' of ' + size(d.total) : '');
+let shown = '';
+
+function verdict(c) {
+  const box = make('div', 'check' + (c.checking ? '' : c.pass ? ' pass' : ' fail'));
+  box.appendChild(make('div', 'verdict', c.checking ? 'Running Krypton Security Checks...' : 'This ' + (c.pass ? 'does' : 'does not') + ' pass our Krypton Security Checks and here\'s why:'));
+  for (const r of c.reasons || []) {
+    const row = make('div', 'why ' + (r.ok === true ? 'yes' : r.ok === false ? 'no' : 'note'));
+    row.append(make('b', '', r.ok === true ? '✓' : r.ok === false ? '✕' : 'i'), make('span', '', r.text));
+    box.appendChild(row);
+  }
+  if (c.sha256) box.appendChild(make('div', 'sum', 'SHA-256: ' + c.sha256));
+  return box;
+}
+function paint(items) {
+  const now = JSON.stringify(items); if (now === shown) return; shown = now;      // redraw only on change, so you can select text
+  const list = $('#list'); list.textContent = '';
+  $('#clear').hidden = !items.some(d => d.state !== 'progressing');
+  if (!items.length) list.appendChild(make('div', 'empty', 'No downloads since you opened Krypton.'));
+  for (const d of items) {
+    const item = make('div', 'item');
+    item.append(make('div', 'name', d.name), make('div', 'sub', status(d)), make('div', 'sub', d.path));
+    const acts = make('div', 'acts');
+    const act = (label, cmd) => { const b = make('button', '', label); b.onclick = () => snw.invoke(cmd, d.id); acts.appendChild(b); };
+    if (d.state === 'progressing') {
+      const bar = make('div', 'bar'), fill = make('i'); fill.style.width = (d.total ? Math.min(100, d.got / d.total * 100) : 0) + '%'; bar.appendChild(fill); item.appendChild(bar);
+      act('Cancel', 'dl:cancel');
+    } else if (d.state === 'completed') { if (!d.risky) act('Open', 'dl:open'); act('Show in folder', 'dl:folder'); }
+    if (d.check) item.appendChild(verdict(d.check));
+    item.appendChild(acts); list.appendChild(item);
+  }
+}
+const poll = async () => paint(await snw.invoke('dl:list'));
+setInterval(poll, 500); poll();
+$('#clear').onclick = () => snw.invoke('dl:clear');
+</script></body></html>

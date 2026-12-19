@@ -1,0 +1,31 @@
+name: Arch Linux build
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  arch:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install tools
+        run: pacman -Syu --noconfirm base-devel git nodejs npm unzip sudo xorg-server-xvfb dbus gnome-keyring gtk3 nss alsa-lib libsecret libxss libcups mesa xdg-utils hicolor-icon-theme curl
+      - uses: actions/checkout@v4
+      - name: Build and install the package
+        run: |
+          useradd -m builder
+          echo 'builder ALL=(ALL) NOPASSWD: ALL' >> /etc/sudoers
+          chown -R builder .
+          cd linux
+          sudo -u builder makepkg --noconfirm
+          pacman -U --noconfirm krypton-browser-*.pkg.tar.zst
+      - name: Start it once
+        run: |
+          sudo -u builder dbus-run-session -- bash -c '
+            echo -n ci | gnome-keyring-daemon --unlock >/dev/null
+            xvfb-run -a krypton-browser --no-sandbox --remote-debugging-port=9333 & pid=$!
+            for i in $(seq 60); do curl -fs http://127.0.0.1:9333/json/list | grep -q "snw://app/" && ok=1 && break; sleep 2; done
+            kill $pid
+            [ "$ok" = 1 ] && echo "Krypton started and opened its home page"'

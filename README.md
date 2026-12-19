@@ -1,0 +1,61 @@
+# Krypton Browser
+
+A private, encrypted web browser built on Chromium (castLabs Electron), for **Windows** and **Arch Linux**. It has its own profile and settings and shares nothing with any other browser.
+
+## Features
+
+- **Private tabs** next to normal ones: their own Tor connection, DuckDuckGo, nothing written to disk, wiped when the last one closes. `Ctrl+Shift+P`
+- **Private mode** that restarts the whole browser through Tor.
+- **No browsing or search history.** Chromium's leftover site-visit records are removed at every start.
+- **Encrypted vault** for passwords, bookmarks and settings (AES-256-GCM, key protected by Windows DPAPI or your Linux keyring).
+- **Blocking** of trackers, ads and known malware sites, HTTPS-only mode, tracking parameters stripped, encrypted DNS (Quad9), strict site isolation, sandboxed pages.
+- **Krypton Security Checks** on downloads, run on your own computer.
+- **Chrome extensions**, with Proton Pass installed on first run.
+- Tabs and windows, downloads panel, search engine choice, themes, import of bookmarks from other browsers.
+
+## Install on Windows
+
+Needs [Node.js](https://nodejs.org) and Git.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build.ps1
+powershell -ExecutionPolicy Bypass -File install-shortcuts.ps1
+```
+
+## Install on Arch Linux
+
+```bash
+sudo pacman -S --needed base-devel git
+cd linux
+makepkg -si
+```
+
+Then run `krypton-browser`. You also need a keyring, or Krypton will refuse to store anything unprotected:
+
+```bash
+sudo pacman -S gnome-keyring   # or use KWallet on KDE
+sudo pacman -S tor clamav      # optional: private tabs, download virus scans
+```
+
+**Linux support is new.** It has not yet been run on a real Arch desktop; please report what breaks.
+
+| | Windows | Arch Linux |
+|---|---|---|
+| Vault and cookie protection | DPAPI, plus EFS on Pro editions | GNOME Keyring or KWallet |
+| Tor | Downloaded in-app, checksum verified | `pacman -S tor` |
+| Download virus scan | Windows Defender | ClamAV, if installed |
+| Publisher signature check | Yes | No |
+| Streaming Mode (protected video) | Yes, needs your own castLabs signing account | No |
+| Make default browser | Settings | Settings |
+
+## Honest limits
+
+- Built on Electron, not a from-source Chromium fork, and it does not update itself. Rebuild to get a newer Chromium.
+- Tor inside a normal browser hides your IP address, not your browser fingerprint. It is not Tor Browser.
+- "Passes the security checks" means no check found a problem, not that a file is proven safe.
+- Saved site storage stays on disk so you remain signed in.
+- Malware running as your user can read what you can read. Use disk encryption too.
+
+## License
+
+MIT

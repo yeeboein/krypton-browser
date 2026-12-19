@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New tab</title>
+<script src="../config.js"></script>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden}
+body{background:#fff;color:#111827;font:15px "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:44px;padding-bottom:7vh}
+#wrap{position:relative;width:min(640px,88vw);height:54px;flex:none;transition:transform .5s cubic-bezier(.3,1.25,.4,1)}
+#drop{position:absolute;left:0;top:0;width:100%;height:54px;border-radius:27px;overflow:hidden;background:#fff;border:1px solid #12a8a0;box-shadow:0 18px 44px rgba(18,168,160,.18),0 0 0 4px rgba(18,168,160,.14);opacity:0;pointer-events:none;transition:opacity .18s;transform-origin:50% 0}
+#wrap.open #drop{opacity:1;pointer-events:auto}
+#wrap.open #row{background:transparent;border-color:transparent;box-shadow:none}
+#list{position:absolute;left:0;right:0;top:54px;overflow-y:auto;padding:4px 8px 10px;scrollbar-width:thin;scrollbar-color:rgba(18,168,160,.5) transparent}
+.res{display:flex;gap:12px;align-items:flex-start;width:100%;padding:9px 10px;border:0;border-radius:16px;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;animation:drip .42s cubic-bezier(.3,1.4,.5,1) both}
+.res.sel,.res:hover{background:rgba(18,168,160,.13)}
+.res>i img{width:18px;height:18px;border-radius:4px}
+.res>i.pic{background:#fff;box-shadow:0 0 0 1px rgba(127,127,127,.25)}
+.res>i{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px;color:#fff;background:linear-gradient(135deg,#1e5fd8,#12a8a0)}
+.res>span{min-width:0;display:block}
+.res b,.res small,.res em{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res b{font-size:14px;font-weight:600}.res small{font-size:11.5px;color:#12a8a0}.res em{font-style:normal;font-size:12px;color:#6b7280}
+.more{justify-content:center;font-size:12.5px;color:#12a8a0;font-weight:600}
+.dots{display:flex;justify-content:center;gap:7px;padding:16px 0 12px}
+.dots u{width:9px;height:9px;border-radius:50%;background:#12a8a0;animation:blob .8s ease-in-out infinite}
+.dots u:nth-child(2){animation-delay:.12s}.dots u:nth-child(3){animation-delay:.24s}
+@keyframes blob{0%,100%{transform:translateY(0) scale(1)}45%{transform:translateY(-8px) scale(.85,1.2)}}
+@keyframes drip{from{opacity:0;transform:translateY(-14px) scale(.96,.9)}to{opacity:1;transform:none}}
+#ver,#about,#bms{transition:opacity .2s}
+body.searching #ver,body.searching #about,body.searching #bms{opacity:0;pointer-events:none}
+@media (prefers-reduced-motion: reduce){.res,.dots u{animation:none}#wrap,#drop{transition:none}}
+#row{position:relative;z-index:2;display:flex;align-items:center;width:100%;height:54px;border-radius:999px;background:#f3f4f6;border:1px solid transparent;transition:.15s}
+#row:focus-within{background:#fff;border-color:#12a8a0;box-shadow:0 0 0 4px rgba(18,168,160,.16)}
+#eng{display:flex;align-items:center;gap:7px;height:38px;margin-left:8px;padding:0 10px 0 6px;border-radius:999px;background:#fff;border:0;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;color:#111827}
+#eng:hover{background:#e9ebee}
+#badge{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700;background:linear-gradient(135deg,#1e5fd8,#12a8a0)}
+#eng svg{width:11px;height:11px;fill:none;stroke:#6b7280;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#q{flex:1;min-width:0;height:100%;padding:0 22px 0 14px;border:0;outline:0;background:none;font:inherit;font-size:17px;color:#111827}
+#menu{display:none;position:absolute;left:8px;top:60px;z-index:5;min-width:190px;padding:6px;background:#fff;border:1px solid #e5e7eb;border-radius:14px;box-shadow:0 10px 30px rgba(17,24,39,.12)}
+#menu.open{display:block}
+#menu button{display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;border:0;background:none;border-radius:9px;font:inherit;font-size:13.5px;cursor:pointer;text-align:left}
+#menu button:hover{background:#f3f4f6}
+#menu button.on{font-weight:700}
+#menu i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:10px;color:#fff;background:linear-gradient(135deg,#1e5fd8,#12a8a0)}
+#bms{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 14px;width:min(720px,90vw);min-height:20px}
+.bm{display:flex;flex-direction:column;align-items:center;gap:8px;width:84px;padding:10px 4px;border:0;border-radius:14px;background:none;cursor:pointer;font:inherit;color:#374151}
+.bm:hover{background:#f3f4f6}
+.bm span{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#f3f4f6;color:#111827;font-weight:700;font-size:16px}
+.bm:hover span{background:#fff;box-shadow:0 0 0 1px #e5e7eb}
+.bm em{font-style:normal;font-size:12px;max-width:80px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ver{margin-top:-34px;font-size:11px;color:#9ca3af;letter-spacing:.02em}
+#about{width:min(560px,88vw);margin-top:-30px;font-size:12px;line-height:1.55;text-align:center;color:#6b7280}
+@media (prefers-color-scheme: dark){
+#about{color:#8a93a1}
+#drop{background:#161a20}.res em{color:#8a93a1}
+#wrap.open #row{background:transparent}
+#ver{color:#5f6875}
+body{background:#14171c;color:#e8eaee;color-scheme:dark}
+#row{background:#1d2128}#row:focus-within{background:#14171c}
+#eng{background:#272c35;color:#e8eaee}#eng:hover{background:#313744}
+#eng svg{stroke:#a1a8b5}
+#q{color:#e8eaee}
+#menu{background:#1d2128;border-color:#2a2f38}#menu button{color:#e8eaee}#menu button:hover{background:#272c35}
+.bm{color:#c8ced8}.bm:hover{background:#1d2128}.bm span{background:#1d2128;color:#e8eaee}.bm:hover span{background:#272c35;box-shadow:0 0 0 1px #2a2f38}
+}
+</style>
+</head>
+<body>
+<div id="wrap">
+<div id="drop"><div id="list"></div></div>
+<div id="row">
+  <button id="eng" type="button"><span id="badge">D</span><span id="engName"></span><svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></button>
+  <input id="q" type="text" placeholder="Search" autocomplete="off" spellcheck="false" autofocus>
+  <div id="menu"></div>
+</div>
+</div>
+<div id="ver"></div>
+<p id="about" hidden><b>Krypton Streaming Mode</b> is for movies and shows. It turns off some of Krypton's security locks so films can play. It keeps nothing: it holds only the sign-in for what you are watching, sends it only to that streaming service, and forgets it when you close Streaming Mode. Your saved passwords and other accounts stay in Krypton Browser.</p>
+<div id="bms"></div>
+<script>
+const S = window.SNW || { engine: 'duckduckgo', engines: {} };
+let cur = S.engine;
+const eng = document.getElementById('eng'), menu = document.getElementById('menu'), q = document.getElementById('q');
+function showEngine() { document.getElementById('engName').textContent = S.engines[cur] || cur; document.getElementById('badge').textContent = (S.engines[cur] || cur).charAt(0); }
+function buildMenu() {
+  menu.textContent = '';
+  for (const [k, name] of Object.entries(S.engines)) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = k === cur ? 'on' : '';
+    const i = document.createElement('i'); i.textContent = name.charAt(0); b.append(i, name);
+    b.onclick = async () => { cur = k; showEngine(); buildMenu(); menu.classList.remove('open'); q.focus(); try { await snw.invoke('engine:set', k); } catch {} };
+    menu.appendChild(b);
+  }
+}
+eng.onclick = (e) => { e.stopPropagation(); menu.classList.toggle('open'); };
+document.addEventListener('click', () => menu.classList.remove('open'));
+// ---- results dropdown: grows out of the search bar, scrolls when there is more than fits
+const wrap = document.getElementById('wrap'), drop = document.getElementById('drop'), list = document.getElementById('list');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let open = false, sel = -1, ticket = 0, shown = '', timer = 0;
+const seen = new Map();                            // results already fetched on this page, so nothing is asked twice
+const looksLikeAddress = (v) => /^[a-z]+:/i.test(v) || /^[a-z]:[\\/]/i.test(v) || /^(localhost|[^\s\/]+\.[a-z]{2,}|(\d{1,3}\.){3}\d{1,3})(:\d+)?(\/\S*)?$/i.test(v);
+function room() {                                  // lift the bar near the top, and give the list whatever is left below it
+  const top = Math.max(24, Math.round(innerHeight * .1));
+  wrap.style.transform = 'translateY(' + Math.min(0, top - wrap.offsetTop) + 'px)';
+  list.style.maxHeight = Math.max(120, innerHeight - Math.min(top, wrap.offsetTop) - 54 - 28) + 'px';
+}
+function grow() {                                  // liquid: overshoot downwards with a slight squeeze
+  const from = drop.getBoundingClientRect().height, to = 54 + list.offsetHeight;
+  drop.style.height = to + 'px';
+  if (!calm) drop.animate([{ height: from + 'px', transform: 'scaleX(1)' }, { transform: 'scaleX(.972)', offset: .3 }, { transform: 'scaleX(1.014)', offset: .65 }, { height: to + 'px', transform: 'scaleX(1)' }], { duration: 560, easing: 'cubic-bezier(.3,1.35,.45,1)' });
+}
+function close() {
+  ticket++; clearTimeout(timer); shown = ''; if (!open) return; open = false; sel = -1;
+  const from = drop.getBoundingClientRect().height; drop.style.height = '54px';
+  if (!calm) drop.animate([{ height: from + 'px' }, { height: '54px' }], { duration: 240, easing: 'cubic-bezier(.5,0,.2,1)' });
+  wrap.classList.remove('open'); document.body.classList.remove('searching'); wrap.style.transform = ''; list.textContent = '';
+}
+function row(cls, onPick, newTab) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'res ' + cls;
+  b.onclick = (e) => { e.stopPropagation(); if ((e.ctrlKey || e.metaKey) && newTab) newTab(); else onPick(); };
+  if (newTab) b.onauxclick = (e) => { if (e.button === 1) newTab(); };
+  return b;
+}
+async function search(text, typed) {
+  const mine = ++ticket;
+  if (!open) {                                           // while it is already out, the old links stay until the new ones arrive
+    open = true; list.innerHTML = '<div class="dots"><u></u><u></u><u></u></div>';
+    wrap.classList.add('open'); document.body.classList.add('searching'); room(); grow();
+  }
+  const key = cur + ' ' + text; let found = seen.get(key) || [];
+  if (!found.length) { try { found = await snw.invoke('search:results', text); } catch {} if (found.length) seen.set(key, found); }
+  if (mine !== ticket) return;
+  if (!found.length) return typed ? close() : snw.invoke('go', text);   // nothing readable came back
+  sel = -1; shown = text; list.textContent = '';
+  found.forEach((r, i) => {
+    const b = row('', () => snw.invoke('go', r.url), () => snw.invoke('open', r.url));
+    b.style.animationDelay = Math.min(i, 9) * 38 + 'ms'; b.title = r.url;
+    const ic = document.createElement('i'); ic.textContent = (r.host || r.title).charAt(0).toUpperCase();
+    if (r.host) snw.invoke('search:icon', r.host).then((src) => { if (!src) return; const im = document.createElement('img'); im.src = src; im.alt = ''; ic.textContent = ''; ic.classList.add('pic'); ic.appendChild(im); }).catch(() => {});
+    const box = document.createElement('span');
+    for (const [tag, value] of [['b', r.title], ['small', r.host || S.engines[cur]], ['em', r.text.trim()]]) { const n = document.createElement(tag); n.textContent = value; box.appendChild(n); }
+    b.append(ic, box); list.appendChild(b);
+  });
+  const all = row('more', () => snw.invoke('go', text)); all.textContent = 'See all results on ' + (S.engines[cur] || cur); list.appendChild(all);
+  list.scrollTop = 0; grow();
+}
+function mark(step) {
+  const rows = [...list.querySelectorAll('.res')]; if (!rows.length) return;
+  clearTimeout(timer); ticket++;                       // you are choosing now: do not refresh the list under you
+  sel = (sel + step + rows.length + (sel < 0 && step < 0 ? 1 : 0)) % rows.length;
+  rows.forEach((r, i) => r.classList.toggle('sel', i === sel)); rows[sel].scrollIntoView({ block: 'nearest' });
+}
+q.addEventListener('keydown', (e) => {
+  if (open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); return mark(e.key === 'ArrowDown' ? 1 : -1); }
+  if (e.key === 'Escape') return close();
+  if (e.key !== 'Enter') return;
+  const text = q.value.trim(); if (!text) return;
+  if (open && sel >= 0) return list.querySelectorAll('.res')[sel].click();
+  clearTimeout(timer); ticket++;
+  snw.invoke('go', q.value);                            // Enter is a normal search: the engine's own results page
+});
+// open by itself after a short pause; addresses, file paths and anything with @ are never sent
+q.addEventListener('input', () => {
+  clearTimeout(timer); ticket++; sel = -1;
+  const text = q.value.trim();
+  if (text.length < 3 || text.includes('@') || looksLikeAddress(text)) return close();
+  timer = setTimeout(() => search(text, true), 600);
+});
+document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) close(); });
+eng.addEventListener('click', close);
+addEventListener('resize', () => { if (open) { room(); grow(); } });
+showEngine(); buildMenu();
+document.getElementById('ver').textContent = 'version: ' + (S.version || '?') + (S.streaming ? ' · streaming mode' : '');
+if (S.streaming) { document.getElementById('about').hidden = false; document.title = 'Krypton Streaming Mode'; }
+(async () => {
+  let list = []; try { list = await snw.invoke('bookmarks:list'); } catch {}
+  const box = document.getElementById('bms');
+  for (const b of list.slice(0, 24)) {
+    const el = document.createElement('button'); el.className = 'bm'; el.title = b.url;
+    const ic = document.createElement('span'); ic.textContent = (b.title || b.url).replace(/^https?:\/\/(www\.)?/, '').charAt(0).toUpperCase();
+    const t = document.createElement('em'); t.textContent = b.title || b.url;
+    el.append(ic, t); el.onclick = () => snw.invoke('go', b.url); box.appendChild(el);
+  }
+})();
+</script>
+</body>
+</html>

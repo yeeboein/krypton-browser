@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Krypton Browser
+Comment=Private, encrypted web browser
+Exec=krypton-browser %U
+Icon=krypton-browser
+Terminal=false
+StartupWMClass=Krypton Browser
+Categories=Network;WebBrowser;
+MimeType=text/html;application/xhtml+xml;application/pdf;x-scheme-handler/http;x-scheme-handler/https;
+Actions=new-window;
+
+[Desktop Action new-window]
+Name=New window
+Exec=krypton-browser --new-window
