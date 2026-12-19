@@ -25,6 +25,7 @@ jobs:
         run: |
           cat > /tmp/smoke.sh <<'EOF'
           set +e
+          export SNW_DEV=1      # Krypton refuses a debugging port without this
           echo -n ci | gnome-keyring-daemon --unlock >/dev/null
           result=1
           for bin in /opt/krypton/krypton /usr/bin/krypton-browser; do
