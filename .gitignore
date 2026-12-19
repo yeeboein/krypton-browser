@@ -1,0 +1,12 @@
+# older Firefox-based version and local tools, not part of Krypton
+/app/
+/helium-exporter/
+/snwleopard.vbs
+
+# build output
+node_modules/
+linux/src/
+linux/pkg/
+linux/*.pkg.tar.*
+*.log
+.claude/

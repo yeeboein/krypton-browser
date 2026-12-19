@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Krypton Settings</title>
+<style>
+:root{--c1:#1e5fd8;--c2:#12a8a0;--ink:#111827;--mut:#6b7280;--line:#eceff3}
+*{box-sizing:border-box;margin:0}
+body{font:14px "Segoe UI",system-ui,sans-serif;color:var(--ink);background:#fff}
+.wrap{display:flex;gap:40px;max-width:900px;margin:44px auto;padding:0 28px}
+nav{width:170px;flex:none;position:sticky;top:44px;align-self:flex-start}
+nav h1{font-size:19px;font-weight:600;margin:0 0 18px 12px;background:linear-gradient(135deg,var(--c1),var(--c2));-webkit-background-clip:text;color:transparent}
+nav button{display:block;width:100%;text-align:left;padding:9px 12px;margin-bottom:2px;border:0;border-radius:9px;background:none;font:inherit;cursor:pointer;color:#374151}
+nav button.on{background:#f3f4f6;color:var(--ink);font-weight:600}
+nav button:hover{background:#f3f4f6}
+main{flex:1;min-width:0}
+section{display:none}
+section.on{display:block}
+h2{font-size:20px;font-weight:600;margin-bottom:6px}
+.sub{color:var(--mut);margin-bottom:16px;line-height:1.5}
+h3{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--mut);margin:26px 0 6px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row small{display:block;color:var(--mut);margin-top:2px;font-size:12.5px}
+select,input[type=text],input[type=password]{padding:8px 11px;border:1px solid #d1d5db;border-radius:9px;font:inherit;min-width:200px;background:#fff}
+input:focus,select:focus{outline:0;border-color:var(--c2);box-shadow:0 0 0 3px rgba(18,168,160,.15)}
+input[type=checkbox]{appearance:none;width:36px;height:21px;border-radius:11px;background:#d1d5db;position:relative;cursor:pointer;flex:none;transition:.15s}
+input[type=checkbox]::after{content:"";position:absolute;left:2px;top:2px;width:17px;height:17px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+input[type=checkbox]:checked{background:var(--c2)}
+input[type=checkbox]:checked::after{left:17px}
+button.b{padding:8px 15px;border:0;border-radius:9px;font:inherit;cursor:pointer;background:#f3f4f6}
+button.b:hover{background:#e5e7eb}
+button.p{background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff}
+button.d{color:#c0262d}
+table{width:100%;border-collapse:collapse}
+td,th{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--mut);font-weight:600}
+.ok{color:#0f8d6a;font-weight:600}.warn{color:#b45309;font-weight:600}
+#msg{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);padding:9px 16px;border-radius:10px;background:#111827;color:#fff;display:none}
+.card{background:#f8fafc;border-radius:12px;padding:14px 16px;margin-top:12px;line-height:1.6;color:#374151}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tag{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 10px;border-radius:999px;background:#f3f4f6;font-size:12.5px}
+.tag button{border:0;background:none;cursor:pointer;color:var(--mut);font-size:15px;line-height:1}
+.inl{display:flex;gap:8px;margin-top:10px}
+.inl input{flex:1}
+@media (prefers-color-scheme: dark){
+:root{--ink:#e8eaee;--mut:#a1a8b5;--line:#2a2f38;color-scheme:dark}
+body{background:#14171c}
+nav button{color:#c8ced8}nav button.on,nav button:hover{background:#1d2128;color:#fff}
+select,input[type=text],input[type=password]{background:#1d2128;color:#e8eaee;border-color:#2f3540}
+input[type=checkbox]{background:#3b414c}
+button.b{background:#252a33;color:#e8eaee}button.b:hover{background:#2f3540}button.p{color:#fff}
+button.d{color:#ff8a8f}
+.card{background:#1a1e25;color:#c8ced8}.tag{background:#252a33}
+#msg{background:#e8eaee;color:#111}
+}
+</style></head>
+<body>
+<div class="wrap">
+<nav>
+  <h1>Krypton<small style="display:block;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:.6">Settings</small></h1>
+  <button data-t="general" class="on">General</button>
+  <button data-t="privacy">Privacy</button>
+  <button data-t="blocker">Blocker</button>
+  <button data-t="passwords">Passwords</button>
+  <button data-t="extensions">Extensions</button>
+  <button data-t="about">Security</button>
+</nav>
+<main>
+<section id="general" class="on">
+  <h2>General</h2><p class="sub">Keep it simple.</p>
+  <div class="row"><div>Default browser<small id="defState">Open links, web pages and PDFs with Krypton Browser. Windows asks you to confirm.</small></div><button class="b p" id="def">Make default</button></div>
+  <div class="row"><div>Search engine<small>Also on the button next to the address bar and on the home page</small></div><select id="engine"></select></div>
+  <div class="row"><div>Show bookmarks bar<small>Bookmarks always show on the home page</small></div><input type="checkbox" data-k="showBookmarks"></div>
+  <div class="row"><div>Taskbar icon<small>Light or dark to match the Windows taskbar, or the colour logo</small></div><select id="icon"><option value="auto">Match Windows theme</option><option value="light">Light</option><option value="dark">Dark</option><option value="colour">Colour</option></select></div>
+  <h3>Accent colours</h3>
+  <div class="row"><div>Blue</div><input type="color" data-k="c1"></div>
+  <div class="row"><div>Teal</div><input type="color" data-k="c2"></div>
+  <h3>Import from another browser</h3>
+  <div id="sources"></div>
+  <div class="inl"><button class="b" id="iFile">Bookmarks file...</button><button class="b" id="iPass">Passwords (CSV)...</button><button class="b" id="iCook">Signed-in accounts (cookies)...</button></div>
+  <p class="sub">For passwords, first use "Export passwords" in the other browser's password settings, then choose that file here. To stay signed in, export all cookies with a cookie extension in the other browser (JSON or cookies.txt), then choose that file. History is not imported.</p>
+  <h3>Bookmarks</h3>
+  <table><tbody id="bms"></tbody></table>
+</section>
+
+<section id="privacy">
+  <h2>Privacy</h2><p class="sub">Everything here also lives in the shield menu in the toolbar.</p>
+  <div class="row"><div>Block trackers and ads<small>Uses the lists in the Blocker tab</small></div><input type="checkbox" data-k="blockTrackers"></div>
+  <div class="row"><div>HTTPS-only mode<small>Upgrades every http:// connection to https://</small></div><input type="checkbox" data-k="httpsOnly"></div>
+  <div class="row"><div>Strip tracking parameters<small>Removes utm_, fbclid, gclid ... from links you open</small></div><input type="checkbox" data-k="stripParams"></div>
+  <div class="row"><div>Block third-party cookies<small>Stops cross-site tracking cookies. Can break some sign-ins and embedded logins</small></div><input type="checkbox" data-k="block3p"></div>
+  <div class="row"><div>Wipe cache on exit<small>Cookies stay so your logins stay</small></div><input type="checkbox" data-k="clearOnExit"></div>
+  <div class="card">Always on: no history is saved, Do Not Track and Global Privacy Control are sent, referrers are trimmed, DNS is encrypted (Quad9), camera and microphone ask first, location and notifications are blocked, risky downloads need confirmation, and Google services built into Chromium are switched off.</div>
+  <h3>Data</h3>
+  <button class="b d" id="clear">Clear cookies and all site data now</button>
+</section>
+
+<section id="blocker">
+  <h2>Blocker</h2><p class="sub">Filter lists block ad, tracker and malware domains. This is network blocking by domain, not a full uBlock Origin: there are no page-cosmetic filters, and ads served from the same domain as the site (such as YouTube video ads) are not removed.</p>
+  <table><tbody id="lists"></tbody></table>
+  <div class="inl"><button class="b p" id="upd">Update lists now</button><span id="total" style="align-self:center;color:var(--mut)"></span></div>
+  <h3>Your own blocked domains</h3>
+  <div class="inl"><input type="text" id="cIn" placeholder="ads.example.com"><button class="b" id="cAdd">Block</button></div>
+  <div class="tags" id="custom"></div>
+  <h3>Sites where protection is off</h3>
+  <div class="tags" id="allow"></div>
+</section>
+
+<section id="passwords">
+  <h2>Passwords</h2><p class="sub">Stored in the encrypted vault. Proton Pass in the toolbar is the better place for daily use.</p>
+  <table><thead><tr><th>Site</th><th>Username</th><th></th></tr></thead><tbody id="logins"></tbody></table>
+  <h3>Add a login</h3>
+  <div class="inl"><input type="text" id="aSite" placeholder="example.com"><input type="text" id="aUser" placeholder="Username"><input type="password" id="aPass" placeholder="Password"><button class="b p" id="aAdd">Add</button></div>
+</section>
+
+<section id="extensions">
+  <h2>Extensions</h2><p class="sub">Chrome Web Store extensions. Proton Pass is installed automatically. Extensions have broad powers, so add only ones you trust. Some Chrome APIs are unsupported, so a few extensions work only in part.</p>
+  <table><thead><tr><th>Extension</th><th>Version</th><th></th></tr></thead><tbody id="exts"></tbody></table>
+  <div class="inl"><input type="text" id="xIn" placeholder="Chrome Web Store link or 32-letter ID"><button class="b p" id="xAdd">Install</button></div>
+</section>
+
+<section id="about">
+  <h2>Security</h2><p class="sub">What protects your data.</p>
+  <div class="card" id="status">Loading...</div>
+</section>
+</main>
+</div>
+<div id="msg"></div>
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const call = async (c, a) => { try { return await snw.invoke(c, a); } catch (e) { throw new Error(String(e.message || e).replace(/^Error invoking remote method 'snw': Error: /, '')); } };
+function msg(t, bad) { const m = $('#msg'); m.textContent = t; m.style.background = bad ? '#b91c1c' : '#111827'; m.style.display = 'block'; clearTimeout(msg.t); msg.t = setTimeout(() => m.style.display = 'none', 3500); }
+const tag = (text, onx) => { const d = document.createElement('span'); d.className = 'tag'; d.append(text); const b = document.createElement('button'); b.textContent = '×'; b.onclick = onx; d.appendChild(b); return d; };
+const empty = (tb, cols, t) => { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = cols; td.style.color = '#6b7280'; td.textContent = t; tr.appendChild(td); tb.appendChild(tr); };
+let ST = null;
+
+async function load() {
+  try {
+    await call('vault:isUnlocked') || await call('vault:prompt');
+    const d = await call('settings:get'); ST = d.settings;
+    const sel = $('#engine'); sel.textContent = ''; for (const [k, n] of Object.entries(d.engines)) { const o = document.createElement('option'); o.value = k; o.textContent = n; sel.appendChild(o); } sel.value = ST.engine; $('#icon').value = ST.icon;
+    $$('[data-k]').forEach(el => { const k = el.dataset.k; if (el.type === 'checkbox') el.checked = !!ST[k]; else el.value = ST[k]; });
+    document.documentElement.style.setProperty('--c1', ST.c1); document.documentElement.style.setProperty('--c2', ST.c2);
+    loadLogins(); loadStatus(); loadBms(); loadBlocker(); loadExts(); loadSources(); loadDefault();
+  } catch (e) { msg(e.message, true); }
+}
+async function save(p) { ST = await call('settings:set', p); document.documentElement.style.setProperty('--c1', ST.c1); document.documentElement.style.setProperty('--c2', ST.c2); }
+$$('[data-k]').forEach(el => el.addEventListener('input', () => save({ [el.dataset.k]: el.type === 'checkbox' ? el.checked : el.value })));
+$('#engine').onchange = e => save({ engine: e.target.value });
+$('#icon').onchange = e => save({ icon: e.target.value });
+async function loadDefault() { const d = await call('default:get'); if (!d.web) return; $('#defState').textContent = 'Krypton Browser is your default browser' + (d.pdf ? ' and PDF viewer.' : '.'); }
+$('#def').onclick = async () => { try { await call('default:set'); msg('In Windows Settings, click "Set default" at the top.'); } catch (e) { msg(e.message, true); } };
+window.addEventListener('focus', () => loadDefault().catch(() => {}));
+
+async function loadSources() {
+  const box = $('#sources'); box.textContent = ''; const list = await call('import:sources');
+  if (!list.length) box.textContent = 'No other browsers found on this PC.';
+  for (const s of list) {
+    const row = document.createElement('div'); row.className = 'row'; const name = document.createElement('div'); name.textContent = s.name;
+    const b = document.createElement('button'); b.className = 'b'; b.textContent = 'Import bookmarks'; b.onclick = () => runImport('import:browser', s.id);
+    if (s.empty) { b.disabled = true; b.textContent = 'No bookmarks saved there'; }
+    row.append(name, b); box.appendChild(row);
+  }
+}
+async function runImport(cmd, arg, what = 'bookmark') {
+  try { const r = await call(cmd, arg); if (!r) return; msg('Imported ' + r.added + ' of ' + r.found + ' ' + what + (r.found === 1 ? '' : 's') + '.'); loadBms(); loadLogins(); } catch (e) { msg(e.message, true); }
+}
+$('#iFile').onclick = () => runImport('import:bookmarks-file');
+$('#iCook').onclick = () => runImport('import:cookies', null, 'cookie');
+$('#iPass').onclick = () => runImport('import:passwords', null, 'password');
+$('#clear').onclick = async () => { if (confirm('Delete all cookies and site data? You will be signed out everywhere.')) { await call('data:clear'); msg('Cleared.'); } };
+
+async function loadBms() { const tb = $('#bms'); tb.textContent = ''; const l = await call('bookmarks:list'); if (!l.length) empty(tb, 2, 'No bookmarks yet. Click the star in the address bar.');
+  for (const b of l) { const tr = document.createElement('tr'), a = document.createElement('td'), x = document.createElement('td'); a.textContent = b.title || b.url; x.style.textAlign = 'right';
+    const del = document.createElement('button'); del.className = 'b d'; del.textContent = 'Remove'; del.onclick = async () => { await call('bookmarks:remove', b.id); loadBms(); }; x.appendChild(del); tr.append(a, x); tb.appendChild(tr); } }
+
+async function loadBlocker() {
+  const d = await call('blocker:info'); const tb = $('#lists'); tb.textContent = '';
+  for (const l of d.lists) {
+    const tr = document.createElement('tr'), a = document.createElement('td'), c = document.createElement('td'), s = document.createElement('td');
+    a.innerHTML = ''; const b = document.createElement('b'); b.textContent = l.name; const sm = document.createElement('div'); sm.style.cssText = 'color:#6b7280;font-size:12.5px'; sm.textContent = l.note + (l.count ? ' · ' + l.count.toLocaleString() + ' rules' : l.on ? ' · not downloaded yet' : ''); a.append(b, sm);
+    const ck = document.createElement('input'); ck.type = 'checkbox'; ck.checked = l.on; ck.onchange = async () => { try { ck.disabled = true; await call('blocker:toggle', { id: l.id, on: ck.checked }); } catch (e) { msg(e.message, true); } loadBlocker(); };
+    s.style.textAlign = 'right'; s.appendChild(ck); tr.append(a, s); tb.appendChild(tr);
+  }
+  $('#total').textContent = d.total.toLocaleString() + ' domains blocked in total' + (d.torOn ? ' (updates paused in private mode)' : '');
+  const cu = $('#custom'); cu.textContent = ''; d.custom.forEach(x => cu.appendChild(tag(x, async () => { await call('blocker:custom', { domain: x, remove: true }); loadBlocker(); })));
+  if (!d.custom.length) cu.textContent = 'None';
+  const al = $('#allow'); al.textContent = ''; d.allow.forEach(x => al.appendChild(tag(x, async () => { await call('blocker:allow', x); loadBlocker(); })));
+  if (!d.allow.length) al.textContent = 'None. Use the shield menu on a site to turn its protection off.';
+}
+$('#upd').onclick = async () => { const b = $('#upd'); b.disabled = true; b.textContent = 'Updating...'; try { const errs = await call('blocker:update'); msg(errs.length ? errs.join(' / ') : 'Lists updated.', !!errs.length); } catch (e) { msg(e.message, true); } b.disabled = false; b.textContent = 'Update lists now'; loadBlocker(); };
+$('#cAdd').onclick = async () => { try { await call('blocker:custom', { domain: $('#cIn').value }); $('#cIn').value = ''; loadBlocker(); } catch (e) { msg(e.message, true); } };
+
+async function loadLogins() {
+  const tb = $('#logins'); tb.textContent = ''; const list = await call('logins:list');
+  if (!list.length) empty(tb, 3, 'Nothing saved yet. Krypton Browser offers to save a password when you sign in.');
+  for (const l of list) {
+    const tr = document.createElement('tr'), a = document.createElement('td'), u = document.createElement('td'), x = document.createElement('td'); a.textContent = l.origin.replace('https://', ''); u.textContent = l.username; x.style.textAlign = 'right';
+    const show = document.createElement('button'); show.className = 'b'; show.textContent = 'Reveal';
+    show.onclick = async () => { try { const p = await call('logins:reveal', { id: l.id }); show.textContent = p || '(empty)'; setTimeout(() => show.textContent = 'Reveal', 8000); } catch (e) { msg(e.message, true); } };
+    const del = document.createElement('button'); del.className = 'b d'; del.textContent = 'Delete'; del.style.marginLeft = '6px';
+    del.onclick = async () => { if (confirm('Delete this saved login?')) { await call('logins:delete', l.id); loadLogins(); } };
+    x.append(show, del); tr.append(a, u, x); tb.appendChild(tr);
+  }
+}
+$('#aAdd').onclick = async () => { try { await call('logins:add', { origin: $('#aSite').value.trim(), username: $('#aUser').value, password: $('#aPass').value }); ['#aSite', '#aUser', '#aPass'].forEach(s => $(s).value = ''); loadLogins(); msg('Saved (encrypted).'); } catch (e) { msg(e.message, true); } };
+
+async function loadExts() {
+  const tb = $('#exts'); tb.textContent = ''; const list = await call('ext:list'); if (!list.length) empty(tb, 3, 'No extensions installed.');
+  for (const e of list) {
+    const tr = document.createElement('tr'), a = document.createElement('td'), v = document.createElement('td'), x = document.createElement('td'); x.style.textAlign = 'right'; a.textContent = e.name; v.textContent = e.version;
+    const del = document.createElement('button'); del.className = 'b d'; del.textContent = 'Remove'; del.onclick = async () => { if (confirm('Remove ' + e.name + '?')) { await call('ext:remove', e.id); loadExts(); } };
+    x.appendChild(del); tr.append(a, v, x); tb.appendChild(tr);
+  }
+}
+$('#xAdd').onclick = async () => { const b = $('#xAdd'); b.disabled = true; b.textContent = 'Installing...'; try { const r = await call('ext:install', $('#xIn').value); $('#xIn').value = ''; msg(r.name + ' installed.'); loadExts(); } catch (e) { msg(e.message, true); } b.disabled = false; b.textContent = 'Install'; };
+
+async function loadStatus() {
+  const s = await call('status'); const y = t => `<span class="ok">${t}</span>`, n = t => `<span class="warn">${t}</span>`;
+  $('#status').innerHTML = [
+    `Vault (logins, bookmarks, settings): ${y('AES-256-GCM')}, random 256-bit key sealed by your Windows account. No password to type.`,
+    `Windows account sealing (DPAPI): ${s.dpapi ? y('on') : n('unavailable')}`,
+    `Whole profile folder (Windows EFS): ${s.efs === 'on' ? y('on') : s.efs === 'unavailable' ? n('unavailable on this Windows edition. Turn on BitLocker.') : n('checking...')}`,
+    `Cookies and site logins: ${y('encrypted')} by Chromium with your Windows account key`,
+    `Engine: Chromium ${s.chromium} (Electron ${s.electron}), sandboxed, site-isolated`,
+    `Widevine (Disney+ etc.): ${/"version"/i.test(s.widevine) ? y('installed') : n('not downloaded yet')}`,
+    `Tor: ${s.tor ? y('on (private mode)') : 'off'} (${s.torFound ? 'tor.exe found' : 'tor.exe not found'})`
+  ].join('<br>');
+}
+$$('nav button').forEach(b => b.onclick = () => { $$('nav button').forEach(x => x.classList.toggle('on', x === b)); $$('section').forEach(s => s.classList.toggle('on', s.id === b.dataset.t)); location.hash = b.dataset.t; });
+if (location.hash) { const b = $(`nav button[data-t="${location.hash.slice(1)}"]`); if (b) b.click(); }
+load();
+</script></body></html>

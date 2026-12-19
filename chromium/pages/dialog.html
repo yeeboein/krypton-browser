@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Krypton Browser</title>
+<style>
+:root{--c1:#1e5fd8;--c2:#12a8a0;--bg:#ffffff;--ink:#111827;--mut:#5b6472;--line:#e5e7eb;--btn:#f1f3f5;--btnh:#e5e8ec}
+@media (prefers-color-scheme: dark){:root{--bg:#171a20;--ink:#eef0f3;--mut:#a1a8b5;--line:#2a2f38;--btn:#252a33;--btnh:#2f3540;color-scheme:dark}}
+*{box-sizing:border-box;margin:0}
+html,body{overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:14px "Segoe UI",system-ui,sans-serif;border:1px solid var(--line);user-select:none}
+#top{height:4px;background:linear-gradient(90deg,var(--c1),var(--c2) 62%,#5b6b7f);-webkit-app-region:drag}
+#box{padding:22px 24px 20px;-webkit-app-region:drag}
+#head{display:flex;gap:14px;align-items:flex-start}
+#head img{width:38px;height:38px;flex:none}
+#msg{font-size:16px;font-weight:600;line-height:1.35;margin-top:2px}
+#det{margin-top:8px;color:var(--mut);line-height:1.55;font-size:13.5px;white-space:pre-wrap}
+#btns{display:flex;justify-content:flex-end;gap:8px;margin-top:22px;-webkit-app-region:no-drag}
+button{font:inherit;font-size:13.5px;padding:9px 18px;border:0;border-radius:10px;background:var(--btn);color:var(--ink);cursor:pointer}
+button:hover{background:var(--btnh)}
+button.pri{background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff}
+button.pri:hover{filter:brightness(1.08)}
+button:focus-visible{outline:2px solid var(--c2);outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="top"></div>
+<div id="box">
+  <div id="head"><img src="logo.png" alt=""><div><div id="msg"></div></div></div>
+  <div id="det"></div>
+  <div id="btns"></div>
+</div>
+<script>
+let O = null;
+const $ = (s) => document.querySelector(s);
+const answer = (i) => snw.invoke('dlg:answer', i);
+(async () => {
+  O = await snw.invoke('dlg:get');
+  document.title = O.title || 'Krypton Browser';
+  $('#msg').textContent = O.message || '';
+  if (O.detail) $('#det').textContent = O.detail; else $('#det').remove();
+  const box = $('#btns');
+  O.buttons.forEach((t, i) => {
+    const b = document.createElement('button'); b.textContent = t; if (i === O.defaultId) b.className = 'pri'; b.onclick = () => answer(i); box.appendChild(b);
+  });
+  // default button last (right-most), like Windows
+  const pri = box.querySelector('.pri') || box.lastChild; if (pri) pri.focus();
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') answer(O.cancelId); });
+  await snw.invoke('dlg:size', document.documentElement.scrollHeight);
+})();
+</script>
+</body>
+</html>

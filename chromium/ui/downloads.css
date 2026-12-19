@@ -1,0 +1,29 @@
+:root{--ink:#111827;--mut:#6b7280;--line:#e5e7eb;--bg:#fff;--soft:#f3f4f6;--c1:#1e5fd8;--c2:#12a8a0}
+*{box-sizing:border-box;margin:0}
+html,body{overflow:hidden;background:transparent;font:13px "Segoe UI",system-ui,sans-serif;color:var(--ink);user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;border-radius:7px}
+#box{height:100vh;display:flex;flex-direction:column;background:var(--bg);border:1px solid color-mix(in srgb,var(--c2) 55%,var(--line));border-radius:12px;overflow:hidden;animation:drop .22s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes drop{from{opacity:0;transform:translateY(-10px) scale(.97)}}
+#head{flex:none;display:flex;align-items:center;gap:4px;padding:8px 8px 6px 14px}
+.sp{flex:1}
+#head button{padding:3px 9px;color:var(--mut);font-size:12px}
+#head button:hover,.acts button:hover{background:var(--soft);color:var(--ink)}
+#list{flex:1;overflow-y:auto;padding:0 6px 6px}
+#manager{flex:none;margin:0 8px 8px;padding:7px 10px;font-size:12px;font-weight:600;background:var(--soft);color:var(--c2)}
+#manager:hover{filter:brightness(1.12)}
+.item{padding:8px 8px;border-radius:9px}
+.item[draggable=true]{cursor:grab}
+.item[draggable=true]:hover{background:var(--soft)}
+.item+.item{border-top:1px solid var(--line)}
+.name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{color:var(--mut);font-size:11.5px;margin-top:2px}
+.sub.bad{color:#d97706}
+.bar{height:5px;border-radius:3px;background:var(--soft);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--c1),var(--c2));transition:width .3s}
+.bar.unknown i{width:35%;animation:slide 1.1s ease-in-out infinite alternate}
+@keyframes slide{to{transform:translateX(185%)}}
+.acts{display:flex;gap:2px;margin-top:5px;margin-left:-7px}
+.acts button{padding:2px 7px;font-size:12px;color:var(--c2);font-weight:600}
+.empty{color:var(--mut);padding:14px 8px 18px;text-align:center}
+@media (prefers-color-scheme: dark){:root{--ink:#e8eaee;--mut:#a1a8b5;--line:#2a2f38;--bg:#171a20;--soft:#232831;color-scheme:dark}}
+@media (prefers-reduced-motion: reduce){#box,.bar.unknown i{animation:none}}

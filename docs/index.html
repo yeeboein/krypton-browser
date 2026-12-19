@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Krypton Browser</title>
+<link rel="icon" href="logo.png">
+<style>
+:root{--bg:#0d1117;--card:#161b22;--ink:#eef1f6;--mut:#9aa4b2;--line:#283040;--a:#5b8cff;--p:#a78bfa}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,Segoe UI,sans-serif}
+main{max-width:920px;margin:0 auto;padding:56px 20px}
+header{text-align:center}
+header img{width:104px;height:104px}
+h1{font-size:44px;line-height:1.2;margin:14px 0 6px}
+h2{font-size:24px;margin:48px 0 16px}
+p.lead{color:var(--mut);font-size:19px}
+.btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:24px}
+.btns a{padding:11px 20px;border-radius:10px;text-decoration:none;font-weight:600;background:var(--a);color:#08101f}
+.btns a+a{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h3{font-size:16px;margin-bottom:6px}
+.card p,li,footer{color:var(--mut);font-size:15px}
+pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;font:14px/1.6 ui-monospace,Consolas,monospace}
+h4{margin:18px 0 8px}
+ul{padding-left:20px}
+footer{margin-top:56px;border-top:1px solid var(--line);padding-top:18px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <img src="logo.png" alt="Krypton logo">
+  <h1>Krypton Browser</h1>
+  <p class="lead">A private, encrypted browser for Windows and Arch Linux.</p>
+  <div class="btns"><a href="#install">Install</a><a href="https://github.com/yeeboein/krypton-browser">Source code</a></div>
+</header>
+
+<h2>What it does</h2>
+<div class="grid">
+  <div class="card"><h3 style="color:var(--p)">Private tabs</h3><p>Tor and DuckDuckGo in a tab next to your normal ones. Nothing written to disk, wiped when you close it.</p></div>
+  <div class="card"><h3>No history</h3><p>No browsing or search history. Leftover site-visit records are removed at every start.</p></div>
+  <div class="card"><h3>Encrypted vault</h3><p>Passwords, bookmarks and settings in AES-256-GCM, protected by Windows or your Linux keyring.</p></div>
+  <div class="card"><h3>Blocking built in</h3><p>Trackers, ads and known malware sites blocked. HTTPS-only, encrypted DNS, sandboxed pages.</p></div>
+  <div class="card"><h3>Download checks</h3><p>Every finished download is checked on your own computer, with the reasons shown.</p></div>
+  <div class="card"><h3>Extensions</h3><p>Chrome extensions work, and Proton Pass is set up on first run.</p></div>
+</div>
+
+<h2 id="install">Install</h2>
+<h4>Windows (needs Node.js and Git)</h4>
+<pre>git clone https://github.com/yeeboein/krypton-browser
+cd krypton-browser
+powershell -ExecutionPolicy Bypass -File build.ps1
+powershell -ExecutionPolicy Bypass -File install-shortcuts.ps1</pre>
+<h4>Arch Linux</h4>
+<pre>sudo pacman -S --needed base-devel git gnome-keyring tor
+git clone https://github.com/yeeboein/krypton-browser
+cd krypton-browser/linux
+makepkg -si</pre>
+<p style="color:var(--mut)">Linux support is new and has not yet been run on a real Arch desktop. Streaming Mode is Windows only.</p>
+
+<h2>Honest limits</h2>
+<ul>
+  <li>Built on Electron. It does not update itself: rebuild to get a newer Chromium.</li>
+  <li>Tor here hides your IP address, not your browser fingerprint. It is not Tor Browser.</li>
+  <li>Site storage stays on disk so you remain signed in.</li>
+</ul>
+
+<footer>MIT license</footer>
+</main>
+</body>
+</html>

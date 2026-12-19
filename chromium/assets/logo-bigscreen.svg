@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 40 1852 1852">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1e5fd8"/>
+      <stop offset=".6" stop-color="#12a8a0"/>
+      <stop offset="1" stop-color="#5f7288"/>
+    </linearGradient>
+  </defs>
+  <rect x="40" y="40" width="1852" height="1852" rx="440" fill="url(#bg)"/>
+  <!-- the leopard, moved up and left to make room -->
+  <g transform="translate(805 760) scale(.77) translate(-966 -965)" fill="#fff">
+    <path d="M318 567L634 609L439 862Z"/><path d="M670 629L460 1094L368 1040Z"/><path d="M334 1044L774 1299L729 1364Z"/>
+    <g transform="translate(1932 0) scale(-1 1)"><path d="M318 567L634 609L439 862Z"/><path d="M670 629L460 1094L368 1040Z"/><path d="M334 1044L774 1299L729 1364Z"/></g>
+    <path d="M966 998L1186 1158L746 1158Z"/>
+  </g>
+  <!-- popcorn bucket: white shards with gaps, drawn the same way as the leopard -->
+  <g fill="#fff">
+    <g id="side">
+      <path d="M1135 1300L1425 1262L1418 1345Z"/>
+      <path d="M1160 1355L1245 1372L1305 1790Z"/>
+      <path d="M1320 1385L1388 1395L1392 1715Z"/>
+    </g>
+    <use href="#side" transform="translate(2950 0) scale(-1 1)"/>
+    <path d="M1475 1700L1615 1798L1335 1798Z"/>
+    <path d="M1175 1225L1262 1062L1335 1220Z"/>
+    <path d="M1355 1205L1482 990L1598 1208Z"/>
+    <path d="M1620 1222L1700 1068L1775 1228Z"/>
+  </g>
+</svg>

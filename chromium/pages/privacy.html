@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Privacy</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden}
+body{font:13px "Segoe UI",system-ui,sans-serif;color:#111827;background:#fff;border:1px solid #d1d5db;padding:16px 16px 12px;display:flex;flex-direction:column;gap:12px;user-select:none}
+#host{font-size:12px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#big{display:flex;align-items:baseline;gap:8px}
+#n{font-size:40px;font-weight:700;line-height:1;background:linear-gradient(135deg,#1e5fd8,#12a8a0);-webkit-background-clip:text;color:transparent}
+#big span{color:#374151}
+#tot{font-size:12px;color:#6b7280;margin-top:-6px}
+#list{display:flex;flex-direction:column;gap:3px;min-height:18px;max-height:130px;overflow:hidden;font-size:12px;color:#374151}
+#list div{display:flex;justify-content:space-between;gap:8px}
+#list span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#list em{font-style:normal;color:#9ca3af}
+hr{border:0;border-top:1px solid #eef0f3}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;cursor:pointer}
+.sw small{display:block;color:#6b7280;font-size:11px}
+.sw input{display:none}
+.sw i{width:34px;height:20px;border-radius:10px;background:#d1d5db;position:relative;flex:none;transition:.15s}
+.sw i::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.sw input:checked+i{background:#12a8a0}
+.sw input:checked+i::after{left:16px}
+.links{display:flex;gap:6px;margin-top:auto}
+.links button{flex:1;padding:8px 6px;border:0;border-radius:9px;background:#f3f4f6;font:inherit;cursor:pointer;color:#111827}
+.links button:hover{background:#e5e7eb}
+.links .tor{background:#ecfdf9}
+#site{display:none}
+@media (prefers-color-scheme: dark){
+body{background:#171a20;color:#e8eaee;border-color:#2a2f38;color-scheme:dark}
+#host,.sw small,#tot,#list em{color:#a1a8b5}#big span,#list{color:#c8ced8}
+hr{border-color:#2a2f38}.sw i{background:#3b414c}
+.links button{background:#252a33;color:#e8eaee}.links button:hover{background:#2f3540}.links .tor{background:#18302e}
+}
+</style>
+</head>
+<body>
+<div id="host"></div>
+<div id="big"><b id="n">0</b><span>trackers blocked<br>on this page</span></div>
+<div id="tot"></div>
+<div id="list"></div>
+<hr>
+<label class="sw" id="site"><div>Protection on this site<small>Turn off if a site breaks</small></div><input type="checkbox" id="siteOn"><i></i></label>
+<label class="sw"><div>Block trackers and ads<small id="rules"></small></div><input type="checkbox" data-k="blockTrackers"><i></i></label>
+<label class="sw"><div>HTTPS only<small>Upgrade every site to a secure connection</small></div><input type="checkbox" data-k="httpsOnly"><i></i></label>
+<label class="sw"><div>Strip tracking links<small>Removes utm_, fbclid, gclid ...</small></div><input type="checkbox" data-k="stripParams"><i></i></label>
+<label class="sw"><div>Block third-party cookies<small>May break some sign-ins</small></div><input type="checkbox" data-k="block3p"><i></i></label>
+<div class="links"><button id="bl">Blocker lists</button><button id="pv">All settings</button><button id="tor" class="tor">Tor</button></div>
+<script>
+const $ = (s) => document.querySelector(s);
+function paint(p) {
+  $('#host').textContent = p.host ? (p.secure ? 'Secure connection · ' : 'Not encrypted · ') + p.host : 'Krypton Browser page';
+  $('#n').textContent = p.blocked;
+  $('#tot').textContent = p.total.toLocaleString() + ' blocked in total';
+  const l = $('#list'); l.textContent = '';
+  for (const [h, c] of p.hosts) { const d = document.createElement('div'), a = document.createElement('span'), b = document.createElement('em'); a.textContent = h; b.textContent = c; d.append(a, b); l.appendChild(d); }
+  document.querySelectorAll('input[data-k]').forEach(i => i.checked = !!p.settings[i.dataset.k]);
+  $('#rules').textContent = p.rules.toLocaleString() + ' rules loaded';
+  $('#site').style.display = p.host ? '' : 'none'; $('#siteOn').checked = !p.allowed;
+  $('#tor').textContent = p.priv ? 'Leave private mode' : 'Private + Tor';
+}
+async function load() { paint(await snw.invoke('privacy:get')); }
+document.querySelectorAll('input[data-k]').forEach(i => i.onchange = async () => paint(await snw.invoke('privacy:set', { [i.dataset.k]: i.checked })));
+$('#siteOn').onchange = async (e) => paint(await snw.invoke('privacy:site', !e.target.checked));
+$('#bl').onclick = () => snw.invoke('privacy:open', 'blocker');
+$('#pv').onclick = () => snw.invoke('privacy:open', 'privacy');
+$('#tor').onclick = () => snw.invoke('privacy:tor');
+load();
+</script>
+</body>
+</html>
