@@ -23,22 +23,20 @@ jobs:
           pacman -U --noconfirm krypton-browser-*.pkg.tar.zst
       - name: Start it once
         run: |
-          sudo -u builder dbus-run-session -- bash -c '
-            echo -n ci | gnome-keyring-daemon --unlock >/dev/null
-            xvfb-run -a krypton-browser --no-sandbox --enable-logging=stderr --remote-debugging-port=9333 > /tmp/krypton.log 2>&1 & pid=$!
-            for i in $(seq 60); do curl -fs http://127.0.0.1:9333/json/list | grep -q "snw://app/" && ok=1 && break; sleep 2; done
-            if kill $pid 2>/dev/null; then echo "Krypton was still running"; else wait $pid; echo "Krypton had already exited with status $?"; fi
-            [ "$ok" = 1 ] || { echo "---- last output ----"; wc -l /tmp/krypton.log; tail -80 /tmp/krypton.log; curl -s http://127.0.0.1:9333/json/list; }
-            [ "$ok" = 1 ] && echo "Krypton started and opened its home page"'
-      - name: Explain a failed start
-        if: failure()
-        run: |
+          cat > /tmp/smoke.sh <<'EOF'
           set +e
-          pacman -S --noconfirm --needed strace xorg-xauth >/dev/null
-          echo "--- missing libraries:"; ldd /opt/krypton/krypton | grep 'not found' || echo none
-          ls -la /opt/krypton | head -30
-          echo "--- virtual screen alone:"; sudo -u builder xvfb-run -a true; echo "status $?" 
-          echo "--- version:"; sudo -u builder /opt/krypton/krypton --no-sandbox --version; echo "status $?"
-          echo "--- start with logging:"
-          sudo -u builder env ELECTRON_ENABLE_LOGGING=1 dbus-run-session -- sh -c 'echo -n ci | gnome-keyring-daemon --unlock >/dev/null; xvfb-run -a -e /dev/stdout timeout 40 strace -f -qq -e trace=execve,exit_group -e signal=none /opt/krypton/krypton --no-sandbox --enable-logging=stderr 2>&1 | grep -v -E "dbus/(bus|object_proxy)" | tail -60'
-          true
+          echo -n ci | gnome-keyring-daemon --unlock >/dev/null
+          result=1
+          for bin in /opt/krypton/krypton /usr/bin/krypton-browser; do
+            rm -rf "$HOME/.config/Krypton Browser"
+            xvfb-run -a -e /tmp/xvfb.err "$bin" --no-sandbox --remote-debugging-port=9333 > /tmp/krypton.log 2>&1 & pid=$!
+            ok=0
+            for i in $(seq 45); do curl -s http://127.0.0.1:9333/json/list > /tmp/list.json; grep -q 'snw://app/' /tmp/list.json && ok=1 && break; kill -0 $pid 2>/dev/null || break; sleep 2; done
+            if [ $ok = 1 ]; then echo "PASS $bin: Krypton started and opened its home page"; [ $bin = /usr/bin/krypton-browser ] && result=0
+            else echo "FAIL $bin"; wait $pid; echo "exit status $?"; echo "log:"; grep -v -E 'dbus/(bus|object_proxy)' /tmp/krypton.log | tail -30; echo "screen:"; tail -5 /tmp/xvfb.err; echo "pages:"; cat /tmp/list.json; fi
+            kill $pid 2>/dev/null; pkill -u "$USER" krypton; sleep 5
+          done
+          exit $result
+          EOF
+          pacman -S --noconfirm --needed xorg-xauth procps-ng >/dev/null
+          sudo -u builder dbus-run-session -- bash /tmp/smoke.sh
