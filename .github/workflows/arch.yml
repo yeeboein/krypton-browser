@@ -33,6 +33,7 @@ jobs:
       - name: Explain a failed start
         if: failure()
         run: |
+          set +e
           pacman -S --noconfirm --needed strace xorg-xauth >/dev/null
           echo "--- missing libraries:"; ldd /opt/krypton/krypton | grep 'not found' || echo none
           ls -la /opt/krypton | head -30
