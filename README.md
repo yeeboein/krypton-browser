@@ -5,7 +5,7 @@ A private, encrypted web browser built on Chromium (castLabs Electron), for **Wi
 ## Features
 
 - **Private tabs** next to normal ones: their own Tor connection, DuckDuckGo, nothing written to disk, wiped when the last one closes. `Ctrl+Shift+P`
-- **Private mode** that restarts the whole browser through Tor.
+- **Private mode (with Tor)** restarts the whole browser through Tor. Your internet provider can see that you use Tor, not what you search or visit. Normal browsing uses a direct connection.
 - **No browsing or search history.** Chromium's leftover site-visit records are removed at every start.
 - **Encrypted vault** for passwords, bookmarks and settings (AES-256-GCM, key protected by Windows DPAPI or your Linux keyring).
 - **Blocking** of trackers, ads and known malware sites, HTTPS-only mode, tracking parameters stripped, encrypted DNS (Quad9), strict site isolation, sandboxed pages.

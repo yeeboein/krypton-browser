@@ -1,7 +1,7 @@
 {
   "name": "krypton-browser",
   "productName": "Krypton Browser",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "description": "Private, encrypted, independent Chromium-based browser",
   "main": "main.js",
   "author": "Krypton Browser",
