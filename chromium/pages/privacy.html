@@ -48,7 +48,7 @@ hr{border-color:#2a2f38}.sw i{background:#3b414c}
 <label class="sw"><div>HTTPS only<small>Upgrade every site to a secure connection</small></div><input type="checkbox" data-k="httpsOnly"><i></i></label>
 <label class="sw"><div>Strip tracking links<small>Removes utm_, fbclid, gclid ...</small></div><input type="checkbox" data-k="stripParams"><i></i></label>
 <label class="sw"><div>Block third-party cookies<small>May break some sign-ins</small></div><input type="checkbox" data-k="block3p"><i></i></label>
-<div class="links"><button id="bl">Blocker lists</button><button id="pv">All settings</button><button id="tor" class="tor">Tor</button></div>
+<div class="links"><button id="bl">Blocker lists</button><button id="pv">All settings</button><button id="tor" class="tor">Private mode (with Tor)</button></div>
 <script>
 const $ = (s) => document.querySelector(s);
 function paint(p) {
@@ -60,7 +60,7 @@ function paint(p) {
   document.querySelectorAll('input[data-k]').forEach(i => i.checked = !!p.settings[i.dataset.k]);
   $('#rules').textContent = p.rules.toLocaleString() + ' rules loaded';
   $('#site').style.display = p.host ? '' : 'none'; $('#siteOn').checked = !p.allowed;
-  $('#tor').textContent = p.priv ? 'Leave private mode' : 'Private + Tor';
+  $('#tor').textContent = p.priv ? 'Leave private mode' : 'Private mode (with Tor)';
 }
 async function load() { paint(await snw.invoke('privacy:get')); }
 document.querySelectorAll('input[data-k]').forEach(i => i.onchange = async () => paint(await snw.invoke('privacy:set', { [i.dataset.k]: i.checked })));

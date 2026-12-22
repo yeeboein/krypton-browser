@@ -76,6 +76,15 @@ else {                                            // saved data from before the 
   }
   app.setPath('userData', dataDir);
 }
+// Private mode: decided before Chromium starts, so no part of it (pages, extensions, component updates) can connect directly.
+const TORIFY = PRIVATE && !!findTor();
+let torReady = false, torWait = [];
+if (TORIFY) {
+  app.commandLine.appendSwitch('proxy-server', `socks5://127.0.0.1:${TOR_PORT}`);
+  app.commandLine.appendSwitch('proxy-bypass-list', '<-loopback>');
+  app.commandLine.appendSwitch('force-webrtc-ip-handling-policy', 'disable_non_proxied_udp');
+  app.commandLine.appendSwitch('disable-quic');
+}
 protocol.registerSchemesAsPrivileged([{ scheme: 'snw', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }]);
 app.enableSandbox();
 // de-Google the Chromium base: no sync, safe-browsing, field trials, metrics, crash upload, suggestions, autofill/optimization servers
@@ -84,7 +93,7 @@ for (const sw of ['no-pings', 'disable-background-networking', 'disable-domain-r
 app.commandLine.appendSwitch('disable-features', 'Translate,MediaRouter,OptimizationHints,InterestFeedContentSuggestions,WebAuthenticationConditionalUI,PrivacySandboxAdsAPIs,BackForwardCache,' +
   'SafeBrowsingEnhancedProtection,AutofillServerCommunication,AutofillAssistant,NetworkTimeServiceQuerying,CertificateTransparencyComponentUpdater,UserAgentClientHint3PDelegation,GoogleOneTapSignIn,DIPS');   // DIPS keeps a list of the sites you clicked on, with times
 app.commandLine.appendSwitch('host-resolver-rules', ['safebrowsing.googleapis.com', 'safebrowsing.google.com', 'sb-ssl.google.com', 'clients1.google.com', 'clients4.google.com', 'optimizationguide-pa.googleapis.com',
-  'content-autofill.googleapis.com', 'tools.google.com', 'redirector.gvt1.com', 'beacons.gcp.gvt2.com', 'beacons.gvt2.com', 'android.clients.google.com'].map(h => 'MAP ' + h + ' ~NOTFOUND').join(', '));
+  'content-autofill.googleapis.com', 'tools.google.com', 'redirector.gvt1.com', 'beacons.gcp.gvt2.com', 'beacons.gvt2.com', 'android.clients.google.com'].map(h => 'MAP ' + h + ' ~NOTFOUND').concat(TORIFY ? ['MAP * ~NOTFOUND', 'EXCLUDE 127.0.0.1'] : []).join(', '));   // under Tor no name is ever looked up by this PC
 if (app.commandLine.hasSwitch('remote-debugging-port') && !process.env.SNW_DEV) app.exit(1);   // no debug backdoor in normal use
 app.commandLine.appendSwitch('enable-features', 'StrictOriginIsolation,BlockInsecurePrivateNetworkRequests');
 app.commandLine.appendSwitch('site-per-process');
@@ -477,7 +486,7 @@ function startPrivTor() {
   const exe = findTor(); if (!exe) { for (const x of privWait.splice(0)) x.status('Tor was not found'); return; }
   privTorDir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'krypton-ptor-'));
   const log = path.join(privTorDir, 'notice.log'), fw = (p) => p.replace(/\\/g, '/');
-  fs.writeFileSync(path.join(privTorDir, 'torrc'), [`SocksPort 127.0.0.1:${PTOR_PORT}`, `DataDirectory ${fw(privTorDir)}/state`, `Log notice file ${fw(log)}`, 'ClientOnly 1', 'AvoidDiskWrites 1'].join('\n'));
+  fs.writeFileSync(path.join(privTorDir, 'torrc'), [`SocksPort 127.0.0.1:${PTOR_PORT}`, `DataDirectory ${fw(privTorDir)}/state`, `Log notice file ${fw(log)}`, 'ClientOnly 1', 'AvoidDiskWrites 1', `__OwningControllerProcess ${process.pid}`].join('\n'));
   const proc = privTorProc = spawn(exe, ['-f', path.join(privTorDir, 'torrc')], { windowsHide: true, stdio: 'ignore' });
   const dir = privTorDir;
   proc.on('error', () => {});
@@ -549,8 +558,8 @@ function createTab(url, activate = true, w = cur, priv = false) {
   };
   wc.on('did-navigate', (e, u) => offerStreaming(u));
   wc.on('did-navigate-in-page', (e, u, isMain) => { if (isMain) offerStreaming(u); });
-  wc.on('enter-html-full-screen', () => { tab.w.fullscreen = true; tab.w.win.setFullScreen(true); layout(tab.w); });
-  wc.on('leave-html-full-screen', () => { tab.w.fullscreen = false; tab.w.win.setFullScreen(false); layout(tab.w); });
+  wc.on('enter-html-full-screen', () => { tab.htmlFull = true; tab.w.fullscreen = true; tab.w.win.setFullScreen(true); layout(tab.w); });
+  wc.on('leave-html-full-screen', () => { tab.htmlFull = false; tab.w.fullscreen = false; tab.w.win.setFullScreen(false); layout(tab.w); });
   wc.on('render-process-gone', () => { tab.title = 'Page crashed'; upd(); });
   wc.on('did-fail-load', (e, code, desc, url, isMain) => {
     if (!isMain || code === -3 || /^snw:/i.test(url)) return;
@@ -567,13 +576,20 @@ function createTab(url, activate = true, w = cur, priv = false) {
   wc.on('context-menu', (e, p) => buildContextMenu(tab, p));
   wc.on('input-event', (e, ev) => { if (ev.type === 'mouseDown' && tab.w.dlOpen) closeDl(tab.w); });   // clicking the page puts the downloads panel away
   if (priv) { tab.title = 'Connecting to Tor...'; whenPrivTor(() => { if (!wc.isDestroyed()) { tab.title = 'New tab'; wc.loadURL(url); } }, (m) => { tab.title = m; upd(); }); }
+  else if (TORIFY && !torReady && isHttp(url)) { tab.title = 'Connecting to Tor...'; torWait.push(() => { if (!wc.isDestroyed()) wc.loadURL(url); }); }   // links opened at start wait for Tor
   else wc.loadURL(url);
   if (activate) activateTab(tab.id);
   return tab;
 }
+function leaveFullScreen(tab) {             // the page is told to drop it too, or it would stay stuck in its full screen layout
+  tab.htmlFull = false; tab.w.fullscreen = false;
+  tab.wc.executeJavaScript('document.fullscreenElement && document.exitFullscreen()', true).catch(() => {});
+  if (!tab.w.win.isDestroyed()) tab.w.win.setFullScreen(false);
+}
 function activateTab(id) {
   const t = allTabs().find(x => x.id === id); if (!t) return;
   const w = t.w; w.activeId = id;
+  for (const x of w.tabs) if (x !== t && x.htmlFull) leaveFullScreen(x);
   for (const x of w.tabs) x.view.setVisible(x === t);
   layout(w); t.wc.focus(); if (chromeExt && !t.priv) { try { chromeExt.selectTab(t.wc); } catch {} }
   pushState();
@@ -877,13 +893,13 @@ async function setTor(on) {
     const dir = path.join(app.getPath('userData'), 'tor-data'); fs.mkdirSync(dir, { recursive: true });
     const log = path.join(dir, 'notice.log'); try { fs.rmSync(log); } catch {}
     const fw = (p) => p.replace(/\\/g, '/');
-    fs.writeFileSync(path.join(dir, 'torrc'), [`SocksPort 127.0.0.1:${TOR_PORT}`, `DataDirectory ${fw(dir)}/state`, `Log notice file ${fw(log)}`, 'ClientOnly 1', 'AvoidDiskWrites 1'].join('\n'));
+    fs.writeFileSync(path.join(dir, 'torrc'), [`SocksPort 127.0.0.1:${TOR_PORT}`, `DataDirectory ${fw(dir)}/state`, `Log notice file ${fw(log)}`, 'ClientOnly 1', 'AvoidDiskWrites 1', `__OwningControllerProcess ${process.pid}`].join('\n'));
     torProc = spawn(exe, ['-f', path.join(dir, 'torrc')], { windowsHide: true, stdio: 'ignore' });
     torProc.on('exit', () => { if (torOn) { torStatus = 'Tor stopped'; pushState(); } });
     const iv = setInterval(() => {
       let txt = ''; try { txt = fs.readFileSync(log, 'utf8'); } catch {}
       const m = [...txt.matchAll(/Bootstrapped (\d+)%/g)].pop();
-      if (m) { torStatus = +m[1] === 100 ? 'Connected to Tor' : `Connecting to Tor ${m[1]}%`; pushState(); if (+m[1] === 100) { clearInterval(iv); if (PRIVATE) createTab('https://check.torproject.org/'); else allTabs().forEach(t => t.wc.reload()); } }
+      if (m) { torStatus = +m[1] === 100 ? 'Connected to Tor' : `Connecting to Tor ${m[1]}%`; pushState(); if (+m[1] === 100) { clearInterval(iv); torReady = true; if (PRIVATE) createTab('https://check.torproject.org/'); else allTabs().forEach(t => t.wc.reload()); for (const go of torWait.splice(0)) go(); } }
       if (!torOn) clearInterval(iv);
     }, 700);
   } else {
@@ -922,18 +938,18 @@ function restartApp(priv) {
 }
 async function torPrompt() {
   if (PRIVATE) {
-    const r = await ask(cur?.win, { type: 'question', buttons: ['Stay private', 'Yes, restart'], defaultId: 0, cancelId: 0, title: 'Private mode', message: 'Wanna turn off tor and leave private mode?', detail: 'The browser restarts on a normal connection. Nothing from this private session is kept.' });
+    const r = await ask(cur?.win, { type: 'question', buttons: ['Stay private', 'Yes, restart'], defaultId: 0, cancelId: 0, title: 'Private mode (with Tor)', message: 'Turn off private mode?', detail: 'The browser restarts on a normal connection. Nothing from this private session is kept.' });
     if (r.response === 1) restartApp(false);
     return;
   }
   if (!findTor()) {
-    const d = await ask(cur?.win, { type: 'question', buttons: ['Not now', 'Download Tor'], defaultId: 1, cancelId: 0, title: 'Tor', message: 'Tor is not installed yet.',
+    const d = await ask(cur?.win, { type: 'question', buttons: ['Not now', 'Download Tor'], defaultId: 1, cancelId: 0, title: 'Private mode (with Tor)', message: 'Private mode uses Tor, which is not installed yet.',
       detail: 'Download the official Tor bundle (about 24 MB) from torproject.org? It is checked against its published SHA-256 and kept inside Krypton Browser\'s encrypted folder.' });
     if (d.response !== 1) return;
     try { await installTor(); } catch (e) { flashExt('', 1); ask(cur?.win, { type: 'error', message: 'Could not install Tor.', detail: String(e.message || e) }); return; }
   }
-  const r = await ask(cur?.win, { type: 'question', buttons: ['No', 'Yes, restart'], defaultId: 0, cancelId: 0, title: 'Tor', message: 'Wanna turn on tor and restart browser in private mode?',
-    detail: 'Private mode sends all traffic through Tor and keeps no cookies, logins or history from the session.' });
+  const r = await ask(cur?.win, { type: 'question', buttons: ['No', 'Yes, restart'], defaultId: 0, cancelId: 0, title: 'Private mode (with Tor)', message: 'Restart in private mode?',
+    detail: 'All traffic goes through Tor, so your internet provider can see that you use Tor but not what you search or which sites you visit. No cookies, logins or history are kept.' });
   if (r.response === 1) restartApp(true);
 }
 
@@ -1008,7 +1024,7 @@ function onUI(e, cmd, arg) {
       popup(Menu.buildFromTemplate([
         { label: 'New tab', accelerator: 'Ctrl+T', click: () => { createTab(HOME); sendUI('focus-address'); } },
         { label: 'New window', accelerator: 'Ctrl+N', click: () => createWindow() },
-        ...(!STREAMING && !PRIVATE ? [{ label: 'New private tab (Tor, DuckDuckGo)', accelerator: 'Ctrl+Shift+P', click: () => openPrivateTab() }] : []),
+        ...(!STREAMING && !PRIVATE ? [{ label: 'New private tab (with Tor)', accelerator: 'Ctrl+Shift+P', click: () => openPrivateTab() }] : []),
         ...(!STREAMING && fs.existsSync(STREAM_EXE) ? [{ label: 'Streaming Mode window', click: openBigScreen }] : []),
         { label: 'Open file...', accelerator: 'Ctrl+O', click: openFileDialog },
         ...(!STREAMING && !PRIVATE && fs.existsSync(STREAM_EXE) && t && /^https:/i.test(t.wc.getURL()) ? [{ label: 'Watch this page in Streaming Mode (stay signed in)', click: () => sendToStreaming() }] : []),
@@ -1208,7 +1224,7 @@ function forgetSiteTraces() {
 
 app.whenReady().then(async () => {
   if (!STREAMING && !PRIVATE && process.argv.includes('--big-screen') && fs.existsSync(STREAM_EXE)) { openBigScreen(); return app.exit(0); }   // taskbar menu while Krypton is closed
-  if (components && components.whenReady) { try { await Promise.race([components.whenReady(), new Promise(r => setTimeout(r, 15000))]); } catch {} }
+  if (components && components.whenReady && !TORIFY) { try { await Promise.race([components.whenReady(), new Promise(r => setTimeout(r, 15000))]); } catch {} }
   forgetSiteTraces();
   vault = new Vault(path.join(app.getPath('userData'), 'vault.snw'), safeStorage);
   ses = session.fromPartition(PARTITION);
@@ -1251,9 +1267,10 @@ app.whenReady().then(async () => {
     if (now && saved) map.set(ext.id, { origins: [...new Set([...now.origins, ...saved.origins])], permissions: [...new Set([...now.permissions, ...saved.permissions])] });
   });
   try { if (!STREAMING) await extmgr.loadAll(ses, extDir()); } catch (e) { console.error(e); }
+  if (TORIFY) await setTor(true);
   createWindow({ urls: openTargets(process.argv) });
   setJumpList(); tagShortcuts();
   if (app.isPackaged && !LINUX && !PRIVATE && !STREAMING && !process.env.SNW_DEV) defaultBrowser.register(process.execPath).catch(() => {});
-  if (PRIVATE) setTor(true);
+  if (PRIVATE && !TORIFY) setTor(true);                      // reports that Tor is missing
   if (!STREAMING) setTimeout(() => autoInstallDefaults().then(() => updateLists(false)).catch(() => {}), 1500);
 });

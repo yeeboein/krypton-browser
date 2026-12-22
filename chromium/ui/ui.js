@@ -1,7 +1,7 @@
 'use strict';
 const $ = (s) => document.querySelector(s);
 const send = (c, a) => window.snwUI.send(c, a);
-let S = null;
+let S = null, addrTab = 0;
 
 const rectOf = (el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.bottom + 4 }; };
 const X = '<svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
@@ -30,15 +30,17 @@ function render(s) {
   $('#back').disabled = !s.canBack; $('#fwd').disabled = !s.canFwd;
   $('#rl').innerHTML = s.loading ? '<path d="M4 4l8 8M12 4l-8 8"/>' : '<path d="M13 8a5 5 0 1 1-1.6-3.7M13 2.5v3h-3"/>';
   $('#engName').textContent = s.engine.name; $('#engBadge').textContent = s.engine.name.charAt(0);
-  const addr = $('#addr'); if (document.activeElement !== addr) addr.value = s.url;
+  const addr = $('#addr');          // the bar keeps "focus" after you click into the page, so only hold it back while you are really typing in the same tab
+  if (s.activeId !== addrTab || document.activeElement !== addr || !document.hasFocus()) addr.value = s.url;
+  addrTab = s.activeId;
   const sec = $('#sec'); sec.className = s.secure; sec.title = s.secure === 'secure' ? 'Encrypted connection (HTTPS)' : s.secure === 'insecure' ? 'Not secure: this page is not encrypted' : 'Krypton Browser page';
   $('#star').classList.toggle('on', s.bookmarked);
   const key = $('#key'); key.style.display = (s.hasLogin || s.loginMatches) ? '' : 'none'; key.classList.toggle('match', s.loginMatches > 0); key.title = s.locked ? 'Unlock vault to use saved logins' : 'Saved logins';
   $('#mode').hidden = !s.streaming;
   const dls = $('#dls'); dls.hidden = !s.downloads; dls.classList.toggle('busy', !!(s.downloads && s.downloads.active));
   const tor = $('#tor'); tor.classList.toggle('on', s.torOn);
-  tor.querySelector('span').textContent = s.torOn ? 'Tor on' + (s.torStatus && s.torStatus !== 'Connected to Tor' ? ' \u00b7 ' + s.torStatus.replace(/^Connecting to Tor /, '') : '') : 'Tor off';
-  tor.title = s.priv ? 'Private mode' : 'Tor is off';
+  tor.querySelector('span').textContent = 'Private mode (with Tor)' + (s.torOn ? ': on' + (s.torStatus && s.torStatus !== 'Connected to Tor' ? ' \u00b7 ' + s.torStatus.replace(/^Connecting to Tor /, '') : '') : ': off');
+  tor.title = s.torOn ? 'Your internet provider sees only that you use Tor' : 'Off: you are on a direct connection';
   const cnt = $('#cnt'); cnt.textContent = s.blocked ? (s.blocked > 99 ? '99+' : s.blocked) : '';
   $('#shield').title = s.blocked ? s.blocked + ' trackers blocked on this page' : 'Privacy';
   $('#maxbtn').innerHTML = s.maximized ? '<svg viewBox="0 0 16 16"><rect x="3.5" y="5.5" width="7" height="7"/><path d="M6 5.5v-2h6.5v6.5h-2"/></svg>' : '<svg viewBox="0 0 16 16"><rect x="3.5" y="3.5" width="9" height="9"/></svg>';

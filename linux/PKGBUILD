@@ -1,6 +1,6 @@
 # Build and install from a checkout of this repository:   cd linux && makepkg -si
 pkgname=krypton-browser
-pkgver=1.16.0
+pkgver=1.17.0
 pkgrel=1
 pkgdesc='Private, encrypted, independent Chromium-based browser with Tor private tabs'
 arch=('x86_64')
