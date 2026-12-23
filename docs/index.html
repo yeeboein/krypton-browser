@@ -52,7 +52,11 @@ footer{margin-top:56px;border-top:1px solid var(--line);padding-top:18px;text-al
 cd krypton-browser
 powershell -ExecutionPolicy Bypass -File build.ps1
 powershell -ExecutionPolicy Bypass -File install-shortcuts.ps1</pre>
-<h4>Arch Linux</h4>
+<h4>Arch Linux (ready-made package)</h4>
+<pre>curl -LO https://github.com/yeeboein/krypton-browser/releases/download/v1.17.0/krypton-browser-1.17.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./krypton-browser-1.17.0-1-x86_64.pkg.tar.zst
+sudo pacman -S gnome-keyring tor</pre>
+<h4>Arch Linux (build it yourself)</h4>
 <pre>sudo pacman -S --needed base-devel git gnome-keyring tor
 git clone https://github.com/yeeboein/krypton-browser
 cd krypton-browser/linux
