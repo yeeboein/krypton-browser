@@ -6,26 +6,63 @@ let S = null, addrTab = 0;
 const rectOf = (el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.bottom + 4 }; };
 const X = '<svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
 
+const moving = () => S && S.anim && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const GONE = { maxWidth: '0px', minWidth: '0px', flexBasis: '0px', paddingLeft: '0px', paddingRight: '0px', marginLeft: '-2px', opacity: 0 };
+const EASE = { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' };
+const tabEls = new Map();          // tabs keep their element between updates, so they can move smoothly
+let drawn = false;
+
+function makeTab(id) {
+  const d = document.createElement('div');
+  const fav = document.createElement('span'); fav.className = 'fav';
+  const tt = document.createElement('span'); tt.className = 'ttl';
+  const cl = document.createElement('button'); cl.className = 'x nd'; cl.innerHTML = X;
+  cl.onclick = (e) => { e.stopPropagation(); send('close', id); };
+  d.onmousedown = (e) => { if (e.button === 1) { e.preventDefault(); send('close', id); } };
+  d.onpointerdown = (e) => { if (e.button === 0 && !e.target.closest('.x')) drag = { id, x: e.screenX, y: e.screenY, pointer: e.pointerId, moved: false }; };
+  d.onclick = () => send('activate', id);
+  d.dataset.id = id;
+  d.append(fav, tt, cl);
+  return d;
+}
+
+function renderTabs(s) {
+  const tabs = $('#tabs'), live = new Set(s.tabs.map(x => x.id));
+  for (const [id, d] of tabEls) {          // closed tabs shrink away
+    if (live.has(id)) continue;
+    tabEls.delete(id);
+    if (!moving()) { d.remove(); continue; }
+    d.className = 'tab leaving' + (d.classList.contains('private') ? ' private' : '');
+    d.animate([{}, GONE], { ...EASE, fill: 'forwards' }).onfinish = () => d.remove();
+    setTimeout(() => d.remove(), 600);          // a hidden window does not finish animations
+  }
+  let at = tabs.firstChild;
+  for (const x of s.tabs) {
+    let d = tabEls.get(x.id); const fresh = !d;
+    if (fresh) { d = makeTab(x.id); tabEls.set(x.id, d); }
+    d.className = 'tab' + (x.id === s.activeId ? ' active' : '') + (x.loading ? ' loading' : '') + (x.priv ? ' private' : '') + (x.asleep ? ' asleep' : '');
+    d.title = x.asleep ? 'Asleep to save memory. Click to wake it.' : '';
+    const [fav, tt] = d.children;
+    const icon = x.favicon && x.favicon.startsWith('data:image/') ? x.favicon : '', letter = (x.title || '?').trim().charAt(0).toUpperCase();
+    if (fav.dataset.v !== (icon || letter)) {
+      fav.dataset.v = icon || letter; fav.textContent = icon ? '' : letter;
+      if (icon) { const im = document.createElement('img'); im.src = icon; fav.appendChild(im); }
+    }
+    tt.textContent = x.title || 'New tab';
+    while (at && at.classList.contains('leaving')) at = at.nextSibling;
+    if (d === at) at = at.nextSibling; else tabs.insertBefore(d, at);
+    if (fresh && drawn && moving()) d.animate([GONE, {}], EASE);
+  }
+  drawn = true;
+}
+
 function render(s) {
   S = s;
   const r = document.documentElement.style, t = s.theme;
   r.setProperty('--c1', t.c1); r.setProperty('--c2', t.c2); r.setProperty('--c3', t.c3); r.setProperty('--c4', t.c4); r.setProperty('--angle', t.angle + 'deg');
 
-  const tabs = $('#tabs'); tabs.textContent = '';
-  for (const x of s.tabs) {
-    const d = document.createElement('div'); d.className = 'tab' + (x.id === s.activeId ? ' active' : '') + (x.loading ? ' loading' : '') + (x.priv ? ' private' : '');
-    const fav = document.createElement('span'); fav.className = 'fav';
-    if (x.favicon && x.favicon.startsWith('data:image/')) { const im = document.createElement('img'); im.src = x.favicon; fav.appendChild(im); }
-    else fav.textContent = (x.title || '?').trim().charAt(0).toUpperCase();
-    const tt = document.createElement('span'); tt.className = 'ttl'; tt.textContent = x.title || 'New tab';
-    const cl = document.createElement('button'); cl.className = 'x nd'; cl.innerHTML = X;
-    cl.onclick = (e) => { e.stopPropagation(); send('close', x.id); };
-    d.onmousedown = (e) => { if (e.button === 1) { e.preventDefault(); send('close', x.id); } };
-    d.onpointerdown = (e) => { if (e.button === 0 && !e.target.closest('.x')) drag = { id: x.id, x: e.screenX, y: e.screenY, pointer: e.pointerId, moved: false }; };
-    d.onclick = () => send('activate', x.id);
-    d.dataset.id = x.id;
-    d.append(fav, tt, cl); tabs.appendChild(d);
-  }
+  document.documentElement.classList.toggle('anim', !!s.anim);
+  renderTabs(s);
 
   $('#back').disabled = !s.canBack; $('#fwd').disabled = !s.canFwd;
   $('#rl').innerHTML = s.loading ? '<path d="M4 4l8 8M12 4l-8 8"/>' : '<path d="M13 8a5 5 0 1 1-1.6-3.7M13 2.5v3h-3"/>';

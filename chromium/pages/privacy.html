@@ -6,12 +6,14 @@
 <style>
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;overflow:hidden}
+body{overflow-y:auto!important}
 body{font:13px "Segoe UI",system-ui,sans-serif;color:#111827;background:#fff;border:1px solid #d1d5db;padding:16px 16px 12px;display:flex;flex-direction:column;gap:12px;user-select:none}
 #host{font-size:12px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #big{display:flex;align-items:baseline;gap:8px}
 #n{font-size:40px;font-weight:700;line-height:1;background:linear-gradient(135deg,#1e5fd8,#12a8a0);-webkit-background-clip:text;color:transparent}
 #big span{color:#374151}
 #tot{font-size:12px;color:#6b7280;margin-top:-6px}
+body>*{flex:none}
 #list{display:flex;flex-direction:column;gap:3px;min-height:18px;max-height:130px;overflow:hidden;font-size:12px;color:#374151}
 #list div{display:flex;justify-content:space-between;gap:8px}
 #list span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -29,11 +31,22 @@ hr{border:0;border-top:1px solid #eef0f3}
 .links button:hover{background:#e5e7eb}
 .links .tor{background:#ecfdf9}
 #site{display:none}
+#hide{flex:none;padding:9px;border:0;border-radius:10px;background:linear-gradient(135deg,#1e5fd8,#12a8a0);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+#mine summary{cursor:pointer;font-size:12px;font-weight:600;padding:2px 0}
+#items{max-height:150px;overflow-y:auto;margin-top:4px}
+.it{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:12px}
+.it span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it button,#forget{border:0;border-radius:7px;background:none;font:inherit;font-size:12px;font-weight:600;color:#0f766e;cursor:pointer;padding:2px 6px}
+#forget{flex:none;color:#b42318;text-align:left;padding:2px 0}
+.hint{color:#9ca3af;font-size:12px}
+#more{flex:none;padding:6px;border:0;border-radius:9px;background:#f3f4f6;font:inherit;font-size:12px;font-weight:600;color:#0f766e;cursor:pointer}
+#more:hover{background:#e5e7eb}
 @media (prefers-color-scheme: dark){
 body{background:#171a20;color:#e8eaee;border-color:#2a2f38;color-scheme:dark}
 #host,.sw small,#tot,#list em{color:#a1a8b5}#big span,#list{color:#c8ced8}
 hr{border-color:#2a2f38}.sw i{background:#3b414c}
-.links button{background:#252a33;color:#e8eaee}.links button:hover{background:#2f3540}.links .tor{background:#18302e}
+#more{background:#252a33;color:#5fd6cc}#more:hover{background:#2f3540}
+.it button{color:#5fd6cc}#forget{color:#ffb4ab}.links button{background:#252a33;color:#e8eaee}.links button:hover{background:#2f3540}.links .tor{background:#18302e}
 }
 </style>
 </head>
@@ -42,6 +55,10 @@ hr{border-color:#2a2f38}.sw i{background:#3b414c}
 <div id="big"><b id="n">0</b><span>trackers blocked<br>on this page</span></div>
 <div id="tot"></div>
 <div id="list"></div>
+<button id="more">More info about these trackers</button>
+<button id="hide">Hide ads and distracting elements</button>
+<details id="mine"><summary id="mineN">Items you hid on this page</summary><div id="items"></div></details>
+<button id="forget">Forget this site (delete its cookies and data)</button>
 <hr>
 <label class="sw" id="site"><div>Protection on this site<small>Turn off if a site breaks</small></div><input type="checkbox" id="siteOn"><i></i></label>
 <label class="sw"><div>Block trackers and ads<small id="rules"></small></div><input type="checkbox" data-k="blockTrackers"><i></i></label>
@@ -60,11 +77,23 @@ function paint(p) {
   document.querySelectorAll('input[data-k]').forEach(i => i.checked = !!p.settings[i.dataset.k]);
   $('#rules').textContent = p.rules.toLocaleString() + ' rules loaded';
   $('#site').style.display = p.host ? '' : 'none'; $('#siteOn').checked = !p.allowed;
+  for (const id of ['#hide', '#mine', '#forget']) $(id).style.display = p.host ? 'block' : 'none';
+  $('#mineN').textContent = 'Items you hid on this page (' + p.hidden.length + ')';
+  const items = $('#items'); items.textContent = '';
+  if (!p.hidden.length) { const h = document.createElement('div'); h.className = 'hint'; h.textContent = 'Nothing hidden yet'; items.appendChild(h); }
+  for (const i of p.hidden) {
+    const row = document.createElement('div'), name = document.createElement('span'), back = document.createElement('button'); row.className = 'it';
+    name.textContent = i.label; name.title = i.label; back.textContent = 'Show again'; back.onclick = async () => paint(await snw.invoke('privacy:unhide', i.id));
+    row.append(name, back); items.appendChild(row);
+  }
   $('#tor').textContent = p.priv ? 'Leave private mode' : 'Private mode (with Tor)';
 }
 async function load() { paint(await snw.invoke('privacy:get')); }
 document.querySelectorAll('input[data-k]').forEach(i => i.onchange = async () => paint(await snw.invoke('privacy:set', { [i.dataset.k]: i.checked })));
 $('#siteOn').onchange = async (e) => paint(await snw.invoke('privacy:site', !e.target.checked));
+$('#more').onclick = () => snw.invoke('privacy:more');
+$('#hide').onclick = () => snw.invoke('privacy:hide');
+$('#forget').onclick = () => snw.invoke('privacy:forget');
 $('#bl').onclick = () => snw.invoke('privacy:open', 'blocker');
 $('#pv').onclick = () => snw.invoke('privacy:open', 'privacy');
 $('#tor').onclick = () => snw.invoke('privacy:tor');

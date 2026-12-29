@@ -109,5 +109,17 @@ html,body{background:#14171c}
 #findq{background:#1d2128;color:var(--ink);border-color:#2a2f38}
 }
 
+.tab.asleep .fav{opacity:.4;filter:grayscale(1)}
+.tab.asleep .ttl{opacity:.6}
+.tab.leaving{pointer-events:none}
+/* animations (Menu > Animations turns them off) */
+@media (prefers-reduced-motion: no-preference){
+.anim button,.anim .tab,.anim #omni{transition:background-color .18s,color .18s,box-shadow .18s,border-color .18s,opacity .18s,filter .18s,transform .12s}
+.anim button:active:not(:disabled){transform:scale(.9)}
+.anim #savebar.show,.anim #find.show,.anim #bms.show{animation:slidein .2s cubic-bezier(.2,.8,.2,1)}
+.anim #dls,.anim #mode{animation:popin .22s cubic-bezier(.2,.9,.3,1.3) backwards}
+@keyframes slidein{from{opacity:0;transform:translateY(-8px)}}
+@keyframes popin{from{opacity:0;transform:scale(.6)}}
+}
 #mode{flex:none;height:28px;display:flex;align-items:center;padding:0 12px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;color:#fff;background:linear-gradient(135deg,#1e5fd8,#12a8a0)}
 #mode[hidden]{display:none}

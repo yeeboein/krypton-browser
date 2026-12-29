@@ -10,6 +10,13 @@ A private, encrypted web browser built on Chromium (castLabs Electron), for **Wi
 - **Encrypted vault** for passwords, bookmarks and settings (AES-256-GCM, key protected by Windows DPAPI or your Linux keyring).
 - **Blocking** of trackers, ads and known malware sites, HTTPS-only mode, tracking parameters stripped, encrypted DNS (Quad9), strict site isolation, sandboxed pages.
 - **Krypton Security Checks** on downloads, run on your own computer.
+- **More info** in the shield menu lists every tracker blocked on a page, what it does and how harmful it is.
+- **Roblox:** the Play button on roblox.com opens the Roblox app after asking you (Windows, not in private mode).
+- **Smooth animations**, which you can switch off in the menu.
+- **Hide ads and distracting elements:** click anything on a page and it stays hidden on that site until you bring it back.
+- **Memory saver:** idle tabs are put to sleep and reload when you return.
+- **Inspect element** (right-click or `F12`).
+- **Forget this site**, links copied without tracking, and third-party cookies blocked by default.
 - **Chrome extensions**, with Proton Pass installed on first run.
 - Tabs and windows, downloads panel, search engine choice, themes, import of bookmarks from other browsers.
 

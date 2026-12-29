@@ -26,4 +26,5 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;border
 .acts button{padding:2px 7px;font-size:12px;color:var(--c2);font-weight:600}
 .empty{color:var(--mut);padding:14px 8px 18px;text-align:center}
 @media (prefers-color-scheme: dark){:root{--ink:#e8eaee;--mut:#a1a8b5;--line:#2a2f38;--bg:#171a20;--soft:#232831;color-scheme:dark}}
+.noanim #box,.noanim .bar i{animation:none;transition:none}
 @media (prefers-reduced-motion: reduce){#box,.bar.unknown i{animation:none}}

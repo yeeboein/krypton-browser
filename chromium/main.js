@@ -14,6 +14,8 @@ const importer = require('./importer');
 const suggest = require('./suggest');
 const filecheck = require('./filecheck');
 const { ElectronChromeExtensions } = require('electron-chrome-extensions');
+const trackers = require('./trackers');
+const { Hidden } = require('./hider');
 const { Blocker, LISTS: BLOCK_LISTS, site: siteOf, DOM: DOMAIN_RE } = require('./blocker');
 
 // ------------------------------------------------------------------ constants
@@ -45,7 +47,7 @@ const ENGINES = {
 };
 const DEFAULTS = {
   engine: 'duckduckgo', c1: '#1e5fd8', c2: '#12a8a0', c3: '#5b6b7f', c4: '#ffffff', angle: 135,
-  httpsOnly: true, blockTrackers: true, stripParams: true, block3p: false, showBookmarks: false, clearOnExit: true, icon: 'auto'
+  httpsOnly: true, blockTrackers: true, stripParams: true, block3p: true, showBookmarks: false, clearOnExit: true, icon: 'auto', animations: true, memorySaver: true
 };
 const TRACKERS = ('doubleclick.net googlesyndication.com googleadservices.com adservice.google.com google-analytics.com scorecardresearch.com quantserve.com ' +
   'adnxs.com criteo.com criteo.net taboola.com outbrain.com hotjar.com mixpanel.com amplitude.com fullstory.com mouseflow.com crazyegg.com adsrvr.org ' +
@@ -91,12 +93,13 @@ app.enableSandbox();
 for (const sw of ['no-pings', 'disable-background-networking', 'disable-domain-reliability', 'disable-sync', 'disable-client-side-phishing-detection', 'disable-default-apps',
   'disable-breakpad', 'disable-crash-reporter', 'no-default-browser-check', 'no-first-run', 'disable-field-trial-config', 'disable-component-extensions-with-background-pages', 'disable-search-engine-choice-screen']) app.commandLine.appendSwitch(sw);
 app.commandLine.appendSwitch('disable-features', 'Translate,MediaRouter,OptimizationHints,InterestFeedContentSuggestions,WebAuthenticationConditionalUI,PrivacySandboxAdsAPIs,BackForwardCache,' +
-  'SafeBrowsingEnhancedProtection,AutofillServerCommunication,AutofillAssistant,NetworkTimeServiceQuerying,CertificateTransparencyComponentUpdater,UserAgentClientHint3PDelegation,GoogleOneTapSignIn,DIPS');   // DIPS keeps a list of the sites you clicked on, with times
+  'SafeBrowsingEnhancedProtection,AutofillServerCommunication,AutofillAssistant,NetworkTimeServiceQuerying,CertificateTransparencyComponentUpdater,UserAgentClientHint3PDelegation,GoogleOneTapSignIn,DIPS,SpareRendererForSitePerProcess,BrowsingTopics,InterestGroupStorage,Fledge,AttributionReporting,SharedStorageAPI');   // DIPS keeps a list of the sites you clicked on, with times
 app.commandLine.appendSwitch('host-resolver-rules', ['safebrowsing.googleapis.com', 'safebrowsing.google.com', 'sb-ssl.google.com', 'clients1.google.com', 'clients4.google.com', 'optimizationguide-pa.googleapis.com',
   'content-autofill.googleapis.com', 'tools.google.com', 'redirector.gvt1.com', 'beacons.gcp.gvt2.com', 'beacons.gvt2.com', 'android.clients.google.com'].map(h => 'MAP ' + h + ' ~NOTFOUND').concat(TORIFY ? ['MAP * ~NOTFOUND', 'EXCLUDE 127.0.0.1'] : []).join(', '));   // under Tor no name is ever looked up by this PC
 if (app.commandLine.hasSwitch('remote-debugging-port') && !process.env.SNW_DEV) app.exit(1);   // no debug backdoor in normal use
 app.commandLine.appendSwitch('enable-features', 'StrictOriginIsolation,BlockInsecurePrivateNetworkRequests');
 app.commandLine.appendSwitch('site-per-process');
+app.commandLine.appendSwitch('process-per-site');      // tabs of one site share a process; different sites stay apart
 app.commandLine.appendSwitch('lang', 'en-US');        // scripts report the same first language the request headers do
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 else if (STREAMING) forgetBigScreen();
@@ -162,7 +165,7 @@ const efs = { state: 'unknown' };
 // ---- privacy panel (small popup under the shield button) and blocker lists
 function openPanel(rect) {
   if (panel && !panel.isDestroyed()) { panel.close(); return; }
-  const b = cur.win.getContentBounds(); const W = 340, H = 520;
+  const b = cur.win.getContentBounds(); const W = 340, H = Math.max(420, Math.min(690, b.height - Math.round(rect.y) - 6));
   panel = new BrowserWindow({ width: W, height: H, x: Math.round(b.x + Math.max(0, Math.min(rect.x - W + 24, b.width - W - 6))), y: Math.round(b.y + rect.y), frame: false, resizable: false, skipTaskbar: true, alwaysOnTop: true,
     backgroundColor: '#ffffff', show: false, webPreferences: { preload: PRELOAD_PAGE, sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: !!process.env.SNW_DEV } });
   panel.once('ready-to-show', () => panel.show());
@@ -183,7 +186,7 @@ async function updateLists(force) {
 }
 function privacyInfo() {
   const t = activeTab(); const url = t ? t.wc.getURL() : ''; const host = safeHost(url); const st = settings();
-  return { host: /^https?:/i.test(url) ? host : '', blocked: t ? t.blocked : 0, total: (vault.data.stats && vault.data.stats.blocked || 0) + (PRIVATE ? blockedTotal : 0),
+  return { hidden: t && isHttp(url) ? hidden.list(host, t.priv).map(i => ({ id: i.id, label: i.label })) : [], host: /^https?:/i.test(url) ? host : '', blocked: t ? t.blocked : 0, total: (vault.data.stats && vault.data.stats.blocked || 0) + (PRIVATE ? blockedTotal : 0),
     hosts: t ? Object.entries(t.blockedHosts).sort((a, b) => b[1] - a[1]).slice(0, 7) : [], allowed: !!(host && blocker.isAllowed(host)), secure: /^https:/i.test(url),
     settings: { blockTrackers: st.blockTrackers, httpsOnly: st.httpsOnly, stripParams: st.stripParams, block3p: st.block3p }, priv: PRIVATE, torOn, rules: blocker.set.size };
 }
@@ -215,6 +218,7 @@ function searchUrl(q, priv) { const e = ENGINES[priv ? 'duckduckgo' : settings()
 function displayUrl(u) {
   if (!u || u === HOME || u === 'snw://app' || u.startsWith('snw://app/downloading.html')) return '';
   if (u === 'snw://app/manager.html') return 'krypton://downloads';
+  if (u.startsWith('snw://app/trackers.html')) return '';
   if (/^file:/i.test(u)) { try { return decodeURI(u); } catch { return u; } }
   if (/^snw:\/\/app\/settings/i.test(u)) return 'krypton://settings';
   return u.replace(/^https:\/\//i, '').replace(/\/$/, '');
@@ -244,6 +248,50 @@ function iconFile() {
 }
 function applyIcon() { for (const w of wins) { try { w.win.setIcon(iconFile()); } catch {} } }
 nativeTheme.on('updated', applyIcon);
+// ------------------------------------------------------------------ links that start another program
+// Web pages may not start programs on this PC. The one exception is Roblox's Play button: only from roblox.com, only
+// after you say yes, and never from private mode (the Roblox app connects directly).
+const APP_LINKS = { 'roblox-player:': { name: 'Roblox', site: 'roblox.com' }, 'roblox:': { name: 'Roblox', site: 'roblox.com' } };
+function appLink(url, page) {
+  try { const u = new URL(url), p = new URL(page), a = APP_LINKS[u.protocol]; return a && !STREAMING && p.protocol === 'https:' && siteOf(p.hostname) === a.site ? a : null; } catch { return null; }
+}
+let askingApp = false;
+function openAppLink(wc, url, cb) {
+  const a = appLink(url, wc.getURL()); if (!a || askingApp) return cb(false);
+  const tab = allTabs().find(t => t.wc === wc), priv = PRIVATE || torOn || !!(tab && tab.priv);
+  askingApp = true;
+  ask(tab ? tab.w.win : cur?.win, priv
+    ? { type: 'info', buttons: ['OK'], title: a.name, message: `${a.name} can't be started from private mode.`, detail: `The ${a.name} app connects directly, so your internet provider would see it. Use a normal tab.` }
+    : { type: 'question', buttons: ['Cancel', 'Open ' + a.name], defaultId: 1, cancelId: 0, title: 'Open ' + a.name, message: `Start ${a.name} on this PC?`, detail: `${a.name} runs outside Krypton, so Krypton's protection does not apply to it.` })
+    .then(r => { askingApp = false; cb(!priv && r.response === 1); });
+}
+// ------------------------------------------------------------------ links without the tracking
+const TRACK_PARAM = /^(utm_[a-z]+|fbclid|gclid|gclsrc|dclid|msclkid|mc_eid|mc_cid|igshid|igsh|yclid|_hsenc|_hsmi|twclid|ttclid|wbraid|gbraid|mibextid|srsltid|li_fat_id|mkt_tok|epik|s_kwcid|vero_id|oly_enc_id|oly_anon_id|ml_subscriber|ml_subscriber_hash|_openstat)$/i;
+// links that send you through a tracker first: [host, path, parameter that holds the real address]
+const BOUNCES = [[/(^|\.)google\.[a-z.]+$/, '/url', ['q', 'url']], [/^lm?\.facebook\.com$/, '/l.php', ['u']], [/^l\.instagram\.com$/, '/', ['u']], [/(^|\.)youtube\.com$/, '/redirect', ['q']], [/^out\.reddit\.com$/, null, ['url']]];
+function cleanUrl(text) {
+  let u; try { u = new URL(text); } catch { return text; }
+  if (!/^https?:$/.test(u.protocol)) return text;
+  for (const [host, path, keys] of BOUNCES) {
+    if (!host.test(u.hostname) || (path && u.pathname !== path)) continue;
+    const to = keys.map(k => u.searchParams.get(k)).find(v => v && /^https?:\/\//i.test(v)); if (to) { try { u = new URL(to); } catch {} }
+    break;
+  }
+  const drop = [...u.searchParams.keys()].filter(k => TRACK_PARAM.test(k) || (k === 'si' && /(^|\.)(youtube\.com|youtu\.be|spotify\.com)$/.test(u.hostname)));
+  for (const k of drop) u.searchParams.delete(k);
+  return drop.length || u.href !== new URL(text).href ? u.href : text;
+}
+async function forgetSite(tab) {
+  const host = safeHost(tab.wc.getURL()), site = siteOf(host); if (!host) return;
+  const r = await ask(tab.w.win, { type: 'warning', buttons: ['Cancel', 'Forget this site'], defaultId: 0, cancelId: 0, title: 'Forget this site',
+    message: `Delete everything ${site} saved?`, detail: 'Its cookies and stored data are removed, so you will be signed out of it.' });
+  if (r.response !== 1) return;
+  const s = tabSes(tab), mine = (d) => siteOf(d.replace(/^\./, '')) === site;
+  const origins = new Set([originOf(tab.wc.getURL()), 'https://' + host, 'https://' + site, 'https://www.' + site]);
+  for (const c of await s.cookies.get({})) if (mine(c.domain)) { const d = c.domain.replace(/^\./, ''); origins.add('https://' + d); await s.cookies.remove((c.secure ? 'https://' : 'http://') + d + c.path, c.name).catch(() => {}); }
+  for (const origin of origins) await s.clearStorageData({ origin }).catch(() => {});
+  if (!tab.wc.isDestroyed()) tab.wc.reload();
+}
 // ------------------------------------------------------------------ session hardening
 function hostBlocked(host) { return TRACKERS.some(t => host === t || host.endsWith('.' + t)); }
 const isLocalHost = (h) => h === 'localhost' || h === '127.0.0.1' || h === '[::1]' || /^10\./.test(h) || /^192\.168\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h) || h.endsWith('.local');
@@ -264,6 +312,7 @@ function hardenSession(s) {
         .then(r => { if (r.response === 1) sessionMediaAllow.add(key); cb(r.response === 1); });
       return;
     }
+    if (perm === 'openExternal') return openAppLink(wc, details.externalURL || '', cb);
     cb(false);
   });
   s.setPermissionCheckHandler((wc, perm) => ['fullscreen', 'clipboard-sanitized-write', 'mediaKeySystem', 'pointerLock', 'keyboardLock'].includes(perm));
@@ -274,10 +323,9 @@ function hardenSession(s) {
     const st = settings();
     const top = topHost(d), allowed = top && blocker && blocker.isAllowed(top);
     if (st.blockTrackers && !STREAMING && !allowed && d.resourceType !== 'mainFrame' && blocker && blocker.matches(u.hostname) && siteOf(u.hostname) !== siteOf(top)) { countBlock(d, u.hostname); return cb({ cancel: true }); }
-    if (d.resourceType === 'mainFrame' && st.stripParams) {          // strip tracking parameters from links you open
-      let changed = false;
-      for (const k of [...u.searchParams.keys()]) if (/^(utm_[a-z]+|fbclid|gclid|gclsrc|dclid|msclkid|mc_eid|mc_cid|igshid|yclid|_hsenc|_hsmi|twclid|ttclid|wbraid|gbraid)$/i.test(k)) { u.searchParams.delete(k); changed = true; }
-      if (changed && !(u.protocol === 'http:' && !isLocalHost(u.hostname))) return cb({ redirectURL: u.toString() });
+    if (d.resourceType === 'mainFrame' && d.method === 'GET' && st.stripParams) {   // drop tracking from links you open
+      const clean = cleanUrl(d.url), c = new URL(clean);
+      if (clean !== d.url && !(c.protocol === 'http:' && !isLocalHost(c.hostname))) return cb({ redirectURL: clean });
     }
     if (st.httpsOnly && (u.protocol === 'http:' || u.protocol === 'ws:') && !isLocalHost(u.hostname)) {
       u.protocol = u.protocol === 'http:' ? 'https:' : 'wss:';
@@ -325,18 +373,21 @@ app.on('web-contents-created', (_, c) => {
   c.on('will-attach-webview', e => e.preventDefault());
   const guard = (e, url) => {
     if (/^file:/i.test(url) && /^file:/i.test(c.getURL())) return;
-    if (!/^(https?|snw):/i.test(url)) return e.preventDefault();
+    if (!/^(https?|snw):/i.test(url)) return appLink(url, c.getURL()) ? undefined : e.preventDefault();   // an allowed app link goes on to ask you
     if (/^snw:/i.test(url) && !/^snw:/i.test(c.getURL())) e.preventDefault();   // web pages can never open internal pages
   };
   c.on('will-navigate', guard);
   c.on('will-redirect', guard);
-  c.on('before-input-event', (e, input) => { if (input.type === 'keyDown' && shortcut(input, c, false)) e.preventDefault(); });
+  c.on('before-input-event', (e, input) => { if (input.type === 'keyDown' && !/^devtools:/i.test(c.getURL()) && shortcut(input, c, false)) e.preventDefault(); });
 });
 app.on('certificate-error', (e, wc, url, err, cert, cb) => { e.preventDefault(); cb(false); });
 
 // ------------------------------------------------------------------ internal pages (snw://app/...)
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json' };
 const CSP = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+// added to internal pages (and the small popups) while animations are on; Windows' own "animation effects" switch also stops them
+const PAGE_ANIM = '<style>@media (prefers-reduced-motion: no-preference){body{animation:snwin .24s cubic-bezier(.2,.8,.2,1) backwards}@keyframes snwin{from{opacity:0;transform:translateY(8px)}}' +
+  'button{transition:background-color .15s,filter .15s,transform .12s}button:active{transform:scale(.96)}}</style>';
 function registerScheme(s, withUI) {
   s.protocol.handle('snw', (req) => {
     const u = new URL(req.url);
@@ -353,7 +404,8 @@ function registerScheme(s, withUI) {
     if (!file.startsWith(root + path.sep)) return new Response('Forbidden', { status: 403 });
     try {
       const body = fs.readFileSync(file);
-      return new Response(body, { headers: { 'content-type': MIME[path.extname(file)] || 'application/octet-stream', 'content-security-policy': CSP, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
+      const out = path.extname(file) === '.html' && root === PAGES && settings().animations ? body.toString('utf8').replace('</head>', PAGE_ANIM + '</head>') : body;
+      return new Response(out, { headers: { 'content-type': MIME[path.extname(file)] || 'application/octet-stream', 'content-security-policy': CSP, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
     } catch { return new Response('Not found', { status: 404 }); }
   });
 }
@@ -433,7 +485,7 @@ function trackDownload(item, from) {
   });
 }
 const dlList = () => downloads.map(d => ({ id: d.id, name: d.name, path: d.path, state: d.state, got: d.got, total: d.total, paused: d.paused, risky: d.risky, check: d.check || null }));
-function sendDl(w) { if (w.dl && !w.dl.webContents.isDestroyed()) w.dl.webContents.send('downloads', { items: dlList(), auto: w.dlAuto }); }
+function sendDl(w) { if (w.dl && !w.dl.webContents.isDestroyed()) w.dl.webContents.send('downloads', { items: dlList(), auto: w.dlAuto, anim: settings().animations }); }
 function downloadsChanged() { for (const w of wins) if (w.dlOpen) sendDl(w); pushState(); }
 function openDl(w, auto) {
   w.dlAuto = auto && (!w.dlOpen || w.dlAuto);
@@ -446,7 +498,10 @@ function openDl(w, auto) {
   } else sendDl(w);
   layout(w);
 }
-function closeDl(w) { w.dlOpen = false; if (w.dl) w.dl.setVisible(false); }
+function closeDl(w) {            // the panel's page is thrown away, not just hidden, to free its memory
+  w.dlOpen = false; const v = w.dl; w.dl = null;
+  if (v && !w.win.isDestroyed()) { w.win.contentView.removeChildView(v); setImmediate(() => { try { v.webContents.close(); } catch {} }); }
+}
 function downloadAction(w, cmd, arg) {
   const d = byId.get(arg);
   if (cmd === 'dl-toggle') w.dlOpen ? closeDl(w) : openDl(w, false);
@@ -524,9 +579,9 @@ async function openPrivateTab(url, w = cur) {
 function createTab(url, activate = true, w = cur, priv = false) {
   if (!w || w.win.isDestroyed()) return null;
   if (priv) getPrivSes();
-  const view = new WebContentsView({ webPreferences: { partition: priv ? PTAB : PARTITION, sandbox: true, contextIsolation: true, nodeIntegration: false, preload: PRELOAD_PAGE, spellcheck: false, plugins: true, safeDialogs: true, webSecurity: true, allowRunningInsecureContent: false, navigateOnDragDrop: false, devTools: !!process.env.SNW_DEV } });
+  const view = new WebContentsView({ webPreferences: { partition: priv ? PTAB : PARTITION, sandbox: true, contextIsolation: true, nodeIntegration: false, preload: PRELOAD_PAGE, spellcheck: false, plugins: true, safeDialogs: true, webSecurity: true, allowRunningInsecureContent: false, navigateOnDragDrop: false, devTools: true } });
   const wc = view.webContents;
-  const tab = { w, priv: !!priv, id: nextTabId++, view, wc, title: 'New tab', favicon: '', loading: false, hasLogin: false, blocked: 0, blockedHosts: {} };
+  const tab = { w, priv: !!priv, id: nextTabId++, view, wc, title: 'New tab', favicon: '', loading: false, hasLogin: false, blocked: 0, blockedHosts: {}, seen: Date.now() };
   wc.on('did-start-navigation', (d) => { if (d.isMainFrame && !d.isSameDocument) { tab.blocked = 0; tab.blockedHosts = {}; } });
   w.tabs.push(tab);
   if (chromeExt && !priv) { try { chromeExt.addTab(wc, w.win); } catch (e) { console.error('addTab', e.message); } }
@@ -548,6 +603,8 @@ function createTab(url, activate = true, w = cur, priv = false) {
     upd();
   });
   wc.on('did-start-loading', () => { tab.loading = true; upd(); });
+  wc.on('did-navigate', (e, u) => { tab.typed = false; tab.picking = false; if (!canInspect(u) && wc.isDevToolsOpened()) wc.closeDevTools(); });
+  wc.on('devtools-opened', () => { if (!canInspect(wc.getURL())) wc.closeDevTools(); });
   wc.on('did-stop-loading', () => { tab.loading = false; upd(); });
   wc.on('did-navigate', () => { tab.hasLogin = false; const sb = tab.w.saveBar; if (sb && sb.tabId === tab.id && originOf(wc.getURL()) !== sb.origin) { tab.w.saveBar = null; layout(tab.w); } upd(); });
   wc.on('did-navigate-in-page', upd);
@@ -560,7 +617,7 @@ function createTab(url, activate = true, w = cur, priv = false) {
   wc.on('did-navigate-in-page', (e, u, isMain) => { if (isMain) offerStreaming(u); });
   wc.on('enter-html-full-screen', () => { tab.htmlFull = true; tab.w.fullscreen = true; tab.w.win.setFullScreen(true); layout(tab.w); });
   wc.on('leave-html-full-screen', () => { tab.htmlFull = false; tab.w.fullscreen = false; tab.w.win.setFullScreen(false); layout(tab.w); });
-  wc.on('render-process-gone', () => { tab.title = 'Page crashed'; upd(); });
+  wc.on('render-process-gone', () => { if (tab.asleep) return; tab.title = 'Page crashed'; upd(); });
   wc.on('did-fail-load', (e, code, desc, url, isMain) => {
     if (!isMain || code === -3 || /^snw:/i.test(url)) return;
     wc.loadURL('snw://app/error.html?u=' + encodeURIComponent(url) + '&d=' + encodeURIComponent(desc));
@@ -588,12 +645,33 @@ function leaveFullScreen(tab) {             // the page is told to drop it too, 
 }
 function activateTab(id) {
   const t = allTabs().find(x => x.id === id); if (!t) return;
-  const w = t.w; w.activeId = id;
+  const w = t.w; const before = activeTab(w); if (before) before.seen = Date.now();
+  w.activeId = id; t.seen = Date.now(); wakeTab(t);
   for (const x of w.tabs) if (x !== t && x.htmlFull) leaveFullScreen(x);
   for (const x of w.tabs) x.view.setVisible(x === t);
   layout(w); t.wc.focus(); if (chromeExt && !t.priv) { try { chromeExt.selectTab(t.wc); } catch {} }
   pushState();
 }
+// Memory saver: a tab you have not looked at for a while gives its memory back and reloads when you return to it.
+const SLEEP_AFTER = (process.env.SNW_DEV && +process.env.SNW_SLEEP * 1000) || 5 * 60000;
+function canSleep(t) {
+  const wc = t.wc;
+  return !wc.isDestroyed() && t.id !== t.w.activeId && !t.typed && !t.htmlFull && !t.picking && !t.hasLogin && isHttp(wc.getURL())
+    && Date.now() - t.seen > SLEEP_AFTER && !wc.isLoading() && !wc.isCurrentlyAudible() && !wc.isDevToolsOpened();
+}
+function sleepTabs() {
+  for (const w of wins) { const a = activeTab(w); if (a) a.seen = Date.now(); }
+  if (!vault || !vault.unlocked || !settings().memorySaver) return;
+  const byProcess = new Map();              // tabs can share a process: all of them must be idle
+  for (const t of allTabs()) { if (t.asleep || t.wc.isDestroyed()) continue; const pid = t.wc.getOSProcessId(); byProcess.set(pid, [...(byProcess.get(pid) || []), t]); }
+  for (const [pid, tabs] of byProcess) {
+    if (!pid || !tabs.every(canSleep)) continue;
+    for (const t of tabs) t.asleep = true;
+    tabs[0].wc.forcefullyCrashRenderer();
+  }
+  pushState();
+}
+function wakeTab(t) { if (!t.asleep) return; t.asleep = false; t.wc.reload(); }
 function closeTab(id) {
   const t = allTabs().find(x => x.id === id); if (!t || t.moving) return;
   const w = t.w, i = w.tabs.indexOf(t);
@@ -656,12 +734,18 @@ function layout(only) {
   }
 }
 
+const canInspect = (u) => /^(https?|file):/i.test(u);
+function inspect(tab, x, y) {
+  const wc = tab.wc; if (!canInspect(wc.getURL())) return;
+  if (!wc.isDevToolsOpened()) wc.openDevTools({ mode: 'detach' });   // its own window
+  if (x !== undefined) wc.inspectElement(x, y);
+}
 function buildContextMenu(tab, p) {
   const wc = tab.wc; const tpl = [];
   if (p.linkURL && isHttp(p.linkURL)) {
     tpl.push({ label: 'Open link in new tab', click: () => createTab(p.linkURL, false, tab.w, tab.priv) },
       ...(tab.priv ? [] : [{ label: 'Open link in private tab', click: () => openPrivateTab(p.linkURL, tab.w) }, { label: 'Open link in new window', click: () => createWindow({ urls: [p.linkURL] }) }]),
-      { label: 'Copy link address', click: () => clipboard.writeText(p.linkURL) }, { type: 'separator' });
+      { label: 'Copy link address', click: () => clipboard.writeText(cleanUrl(p.linkURL)) }, { type: 'separator' });
   }
   if (p.mediaType === 'image' && /^(https?|data|blob):/i.test(p.srcURL || '')) {     // data: and blob: pictures exist only inside the page
     if (p.hasImageContents) tpl.push({ label: 'Save image...', click: () => wc.downloadURL(p.srcURL) }, { label: 'Copy image', click: () => wc.copyImageAt(p.x, p.y) });
@@ -673,6 +757,7 @@ function buildContextMenu(tab, p) {
   tpl.push({ label: 'Back', enabled: wc.navigationHistory.canGoBack(), click: () => wc.navigationHistory.goBack() },
     { label: 'Forward', enabled: wc.navigationHistory.canGoForward(), click: () => wc.navigationHistory.goForward() },
     { label: 'Reload', click: () => wc.reload() });
+  if (canInspect(wc.getURL())) tpl.push({ type: 'separator' }, { label: 'Inspect element', accelerator: 'F12', click: () => inspect(tab, p.x, p.y) });
   Menu.buildFromTemplate(tpl).popup({ window: tab.w.win });
 }
 
@@ -711,6 +796,7 @@ function shortcut(input, wc, fromPage) {
   if (input.alt && k === 'arrowleft' && t) { t.wc.navigationHistory.goBack(); return true; }
   if (input.alt && k === 'arrowright' && t) { t.wc.navigationHistory.goForward(); return true; }
   if (k === 'f5' && t) { t.wc.reload(); return true; }
+  if (tab && (k === 'f12' || (ctrl && input.shift && k === 'i'))) { if (tab.wc.isDevToolsOpened()) tab.wc.closeDevTools(); else inspect(tab); return true; }
   if (k === 'f11') { w.win.setFullScreen(!w.win.isFullScreen()); return true; }
   if (k === 'escape' && w.findOpen) { closeFind(); return true; }
   return false;
@@ -959,7 +1045,7 @@ function buildState(w) {
   const t = activeTab(w); const st = settings(); const url = t ? t.wc.getURL() : '';
   const eng = ENGINES[st.engine] || ENGINES.duckduckgo;
   return {
-    tabs: w.tabs.map(x => ({ id: x.id, title: x.title, favicon: x.favicon, loading: x.loading, priv: !!x.priv })), activeId: w.activeId,
+    tabs: w.tabs.map(x => ({ id: x.id, title: x.title, favicon: x.favicon, loading: x.loading, priv: !!x.priv, asleep: !!x.asleep })), activeId: w.activeId,
     url: displayUrl(url), rawUrl: url, secure: /^https:/i.test(url) ? 'secure' : /^http:/i.test(url) ? 'insecure' : 'internal',
     canBack: !!t && t.wc.navigationHistory.canGoBack(), canFwd: !!t && t.wc.navigationHistory.canGoForward(), loading: !!t && t.loading,
     engine: { id: st.engine, name: eng[0] }, torOn, torStatus, locked: !vault.unlocked, priv: PRIVATE, streaming: STREAMING,
@@ -969,7 +1055,7 @@ function buildState(w) {
     hasLogin: !!t && t.hasLogin, loginMatches: t ? loginsFor(originOf(url)).length : 0,
     saveBar: w.saveBar ? { host: new URL(w.saveBar.origin).host, username: w.saveBar.username, kind: w.saveBar.kind } : null,
     extensions: extList().map(e => ({ id: e.id, name: e.name, icon: e.icon, popup: e.popup })), extStatus,
-    findOpen: w.findOpen, maximized: w.win.isMaximized(),
+    findOpen: w.findOpen, maximized: w.win.isMaximized(), anim: st.animations,
     downloads: downloads.length ? { active: downloads.filter(d => d.state === 'progressing').length } : null,
     theme: { c1: st.c1, c2: st.c2, c3: st.c3, c4: st.c4, angle: st.angle }
   };
@@ -1031,6 +1117,8 @@ function onUI(e, cmd, arg) {
         { label: 'Find in page', accelerator: 'Ctrl+F', click: openFind },
         { label: 'Bookmarks', submenu: bm.length ? bm : [{ label: 'None yet', enabled: false }] },
         { label: 'Show bookmarks bar', type: 'checkbox', checked: st.showBookmarks, click: (mi) => setSetting({ showBookmarks: mi.checked }) },
+        { label: 'Animations', type: 'checkbox', checked: st.animations, click: (mi) => setSetting({ animations: mi.checked }) },
+        { label: 'Memory saver (sleep idle tabs)', type: 'checkbox', checked: st.memorySaver, click: (mi) => setSetting({ memorySaver: mi.checked }) },
         { type: 'separator' },
         { label: 'Passwords', click: () => createTab('snw://app/settings.html#passwords') },
         { label: 'Settings', click: () => createTab('snw://app/settings.html') },
@@ -1078,6 +1166,18 @@ ipcMain.on('page:hasLogin', (e, v) => {
   if (tab.hasLogin !== !!v) { tab.hasLogin = !!v; pushState(); }
 });
 
+// things hidden on web pages
+const hidden = new Hidden(() => vault, PRIVATE);
+const pageOf = (e) => {          // the tab and site a page message really comes from
+  const tab = allTabs().find(t => t.wc.id === e.sender.id);
+  return tab && e.senderFrame && e.senderFrame === e.sender.mainFrame && isHttp(e.senderFrame.url) ? { tab, host: safeHost(e.senderFrame.url) } : null;
+};
+function sendHidden(host) { for (const t of allTabs()) if (!t.wc.isDestroyed() && safeHost(t.wc.getURL()) === host) t.wc.send('hide:set', hidden.list(host, t.priv)); }
+ipcMain.handle('hide:list', (e) => { const p = pageOf(e); return { items: p ? hidden.list(p.host, p.tab.priv) : [], anim: settings().animations }; });
+ipcMain.on('hide:add', (e, c) => { const p = pageOf(e); if (!p || !p.tab.picking || !c) return; hidden.add(p.host, p.tab.priv, c.sel, c.label); sendHidden(p.host); });
+ipcMain.on('hide:done', (e) => { const p = pageOf(e); if (p) p.tab.picking = false; });
+ipcMain.on('page:typed', (e) => { const p = pageOf(e); if (p) p.tab.typed = true; });
+
 // internal pages (settings, unlock, home) -> main
 const isInternal = (e) => e.senderFrame && e.senderFrame === e.sender.mainFrame && /^snw:\/\/app\//i.test(e.senderFrame.url);
 ipcMain.handle('snw', async (e, cmd, arg) => {
@@ -1112,7 +1212,15 @@ ipcMain.handle('snw', async (e, cmd, arg) => {
     case 'bookmarks:list': return vault.unlocked ? bookmarks().map(b => ({ id: b.id, title: b.title, url: b.url })) : [];
     case 'bookmarks:remove': needVault(); vault.data.bookmarks = vault.data.bookmarks.filter(b => b.id !== arg); vault.save(); pushState(); return true;
     case 'privacy:get': return privacyInfo();
-    case 'privacy:set': { needVault(); const ok = {}; for (const k of ['blockTrackers', 'httpsOnly', 'stripParams', 'block3p', 'clearOnExit']) if (k in arg && typeof arg[k] === 'boolean') ok[k] = arg[k];
+    case 'privacy:hide': { const t = activeTab(); if (panel && !panel.isDestroyed()) panel.close();
+      if (t && isHttp(t.wc.getURL())) { t.picking = true; t.wc.focus(); t.wc.send('hide:start', { anim: settings().animations }); } return true; }
+    case 'privacy:unhide': { const t = activeTab(), h = t ? safeHost(t.wc.getURL()) : ''; if (h) { hidden.remove(h, String(arg)); sendHidden(h); } return privacyInfo(); }
+    case 'privacy:forget': { const t = activeTab(); if (panel && !panel.isDestroyed()) panel.close(); if (t && isHttp(t.wc.getURL())) forgetSite(t); return true; }
+    case 'privacy:more': { const t = activeTab(); if (panel && !panel.isDestroyed()) panel.close(); if (t) createTab('snw://app/trackers.html?t=' + t.id, true, t.w); return true; }
+    case 'trackers:get': { const t = allTabs().find(x => x.id === Number(arg)); if (!t) return { gone: true, items: [] };
+      const list = blocker.sources(Object.keys(t.blockedHosts));
+      return { host: safeHost(t.wc.getURL()), items: Object.entries(t.blockedHosts).map(([h, n]) => ({ ...trackers.describe(h, list[h]), count: n })).sort((a, b) => a.rank - b.rank || b.count - a.count) }; }
+    case 'privacy:set': { needVault(); const ok = {}; for (const k of ['blockTrackers', 'httpsOnly', 'stripParams', 'block3p', 'clearOnExit', 'memorySaver']) if (k in arg && typeof arg[k] === 'boolean') ok[k] = arg[k];
       setSetting(ok); return privacyInfo(); }
     case 'privacy:site': { needVault(); const t = activeTab(); const h = t ? siteOf(safeHost(t.wc.getURL())) : ''; if (!h || t.priv) return privacyInfo();
       const a = blocker.cfg.allow; const i = a.indexOf(h); if (arg && i < 0) a.push(h); if (!arg && i >= 0) a.splice(i, 1);
@@ -1235,6 +1343,7 @@ app.whenReady().then(async () => {
     for (const [title, url] of [['Disney+', 'https://www.disneyplus.com/'], ['Netflix', 'https://www.netflix.com/']]) vault.data.bookmarks.push({ id: crypto.randomUUID(), title, url });
     vault.save();
   }
+  setInterval(sleepTabs, Math.min(30000, SLEEP_AFTER));
   blocker = new Blocker(path.join(app.getPath('userData'), 'filters'), TRACKERS);
   blocker.configure(vault.data.blocker);
   chromeExt = new ElectronChromeExtensions({

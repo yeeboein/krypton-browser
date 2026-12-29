@@ -15,6 +15,7 @@ function button(label, cmd, id) { const b = document.createElement('button'); b.
 
 function render(s) {
   state = s;
+  document.documentElement.classList.toggle('noanim', s.anim === false);
   const list = $('#list'), top = list.scrollTop; list.textContent = '';
   if (!s.items.length) { const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'No downloads yet'; list.appendChild(e); }
   for (const d of s.items) {

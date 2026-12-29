@@ -60,6 +60,15 @@ class Blocker {
     for (let h = host; h; ) { if (this.set.has(h)) return true; const i = h.indexOf('.'); if (i < 0) break; h = h.slice(i + 1); if (!h.includes('.')) break; }
     return false;
   }
+  sources(hosts) {                             // which list names each host (malware first), for the "More info" page
+    const found = {};
+    const names = (set, host) => { for (let h = host.toLowerCase(); h.includes('.'); h = h.slice(h.indexOf('.') + 1)) if (set.has(h)) return true; return false; };
+    for (const id of ['malware', 'custom', 'easyprivacy', 'easylist', 'peter', 'ublock']) {
+      let set; try { set = new Set(id === 'custom' ? this.cfg.custom : this.cfg.lists[id] ? JSON.parse(fs.readFileSync(this.file(id), 'utf8')) : []); } catch { continue; }
+      for (const h of hosts) if (!found[h] && names(set, h)) found[h] = id;
+    }
+    return found;
+  }
   stale(id) { return this.cfg.lists[id] && (!fs.existsSync(this.file(id)) || Date.now() - (this.cfg.updated[id] || 0) > 7 * 864e5); }
   async update(ses, id) {
     const L = LISTS[id]; if (!L) throw new Error('Unknown list.');
