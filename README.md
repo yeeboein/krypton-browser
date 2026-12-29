@@ -34,8 +34,8 @@ powershell -ExecutionPolicy Bypass -File install-shortcuts.ps1
 Download the ready-made package ([all releases](https://github.com/yeeboein/krypton-browser/releases)):
 
 ```bash
-curl -LO https://github.com/yeeboein/krypton-browser/releases/download/v1.17.0/krypton-browser-1.17.0-1-x86_64.pkg.tar.zst
-sudo pacman -U ./krypton-browser-1.17.0-1-x86_64.pkg.tar.zst
+curl -LO https://github.com/yeeboein/krypton-browser/releases/download/v1.19.0/krypton-browser-1.19.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./krypton-browser-1.19.0-1-x86_64.pkg.tar.zst
 ```
 
 Or build it yourself from a copy of this repository:
